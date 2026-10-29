@@ -50,13 +50,13 @@ Agent가 서비스 저장소 루트의 `progress.md`로 복사해 이어 쓴다(
 - [x] docker-compose.example.yml을 docker-compose.yml로 복사: app·db, app만 ports "3000:3000", 앱은 컨테이너 안 3000에서 받음, 앱 설정에 localhost:3000 같은 절대 주소 없음
 - [x] app 말고는 ports·container_name이 없고, 어느 서비스에도 env_file 없음
 - [x] 환경변수 이름 그대로(RELEASE_ID·SEED_USER_*·AI_GATEWAY_API_KEY), 시드 계정 값은 `${}` 없이 직접 적음
-- [ ] 빈 DB에서 `docker compose up --build`만으로 앱·시드 데이터가 2분 안에 뜸(docker를 못 쓰면 GitHub Actions 결과로 확인)
+- [x] 빈 DB에서 `docker compose up --build`만으로 앱·시드 데이터가 2분 안에 뜸(docker를 못 쓰면 GitHub Actions 결과로 확인)
 - [x] README 설치·빌드·실행 안내와 환경변수 표(이름·용도·설정 위치)
 - [x] GET /__health가 인증·리다이렉트 없이 200 응답(docker 앱·배포 둘 다, Next.js는 app/%5F%5Fhealth), 실제 배포 commit을 releaseId로 제공
 - [ ] 공개 HTTPS URL 첫 배포(발표용, 배포용 DB는 학생 확인 후 무료 등급)
 - [ ] CI 실제 검사(workflows/scenarios.yml 복사)와 성공 뒤 자동 배포 연결, 실제 push로 확인
 - [ ] Agent가 대시보드 배포 URL 저장, UP·배포 commit 일치 확인
-- 배포 URL / CI·배포 링크 / 첫 배포 commit SHA:
+- 배포 URL / CI·배포 링크 / 첫 배포 commit SHA: CI 01c8908 — checks 성공, scenarios: docker compose 빌드·기동·/__health(releaseId=commit) 성공, S2·S3 통과, S1·S4·S5는 GitHub Secrets에 AI_GATEWAY_API_KEY가 없어 AI 단계 실패. 배포는 학생 Vercel 연결 대기
 
 ## 4. 서비스 AI API 설정 (필요할 때만)
 
