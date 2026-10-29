@@ -27,6 +27,8 @@ export default async function SettingsPage() {
             <dd>{user.email}</dd>
             <dt>팀</dt>
             <dd>{user.teamName}</dd>
+            <dt>팀 번호</dt>
+            <dd>{user.teamId}</dd>
             <dt>역할</dt>
             <dd>{user.role === "leader" ? "팀장" : "팀원"}</dd>
           </dl>
@@ -34,9 +36,9 @@ export default async function SettingsPage() {
         <section className="card" aria-labelledby="me-github">
           <h2 id="me-github">깃허브 아이디</h2>
           <p className="muted" style={{ marginBottom: 16 }}>
-            {isGithubConfigured()
+            {isGithubConfigured(user.teamId)
               ? "팀 저장소가 연결돼 있어요. 내 태스크로 이슈를 만들면 이 아이디가 담당자로 지정돼요. 저장소 협업자로 초대된 아이디여야 해요."
-              : "팀 저장소가 아직 연결되지 않았어요. 연결되면 이 아이디가 이슈 담당자로 지정돼요."}
+              : "우리 팀은 아직 깃허브 저장소가 연결되지 않았어요. 서버 설정(GITHUB_TEAM_ID)에 위의 팀 번호를 넣으면 연결되고, 그때 이 아이디가 이슈 담당자로 지정돼요."}
           </p>
           <GithubLoginForm current={githubLogin} />
         </section>

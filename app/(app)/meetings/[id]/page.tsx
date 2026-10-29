@@ -5,6 +5,7 @@ import { ActionButton, Tabs } from "@/components/forms"
 import { SummaryDoc } from "@/components/SummaryDoc"
 import { requireUser } from "@/lib/auth"
 import { queryOne } from "@/lib/db"
+import { parseId } from "@/lib/format"
 import { STALE_PENDING_MINUTES } from "@/lib/meetings"
 import type { MeetingSummary } from "@/lib/types"
 
@@ -13,8 +14,8 @@ export const maxDuration = 300
 
 export default async function MeetingPage({ params }: { params: Promise<{ id: string }> }) {
   const user = await requireUser()
-  const id = Number((await params).id)
-  if (!Number.isInteger(id) || id <= 0) notFound()
+  const id = parseId((await params).id)
+  if (!id) notFound()
   const meeting = await queryOne<{
     id: number
     title: string

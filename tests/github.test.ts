@@ -9,6 +9,7 @@ afterEach(() => {
 describe("isGithubConfigured: 저장소 연결 설정 읽기", () => {
   it("owner/repo와 저장소 주소를 모두 받는다", () => {
     vi.stubEnv("GITHUB_TOKEN", "t")
+    vi.stubEnv("GITHUB_TEAM_ID", "1")
     for (const repo of ["kyobak/luckyseven", "https://github.com/kyobak/luckyseven", "https://github.com/kyobak/luckyseven.git/"]) {
       vi.stubEnv("GITHUB_REPO", repo)
       expect(isGithubConfigured()).toBe(true)
@@ -22,6 +23,16 @@ describe("isGithubConfigured: 저장소 연결 설정 읽기", () => {
     vi.stubEnv("GITHUB_TOKEN", "t")
     vi.stubEnv("GITHUB_REPO", "luckyseven")
     expect(isGithubConfigured()).toBe(false)
+  })
+
+  it("저장소는 GITHUB_TEAM_ID로 정한 한 팀에만 연결해, 다른 팀 태스크가 우리 저장소에 이슈로 올라가지 않게 한다", () => {
+    vi.stubEnv("GITHUB_TOKEN", "t")
+    vi.stubEnv("GITHUB_REPO", "kyobak/luckyseven")
+    vi.stubEnv("GITHUB_TEAM_ID", "")
+    expect(isGithubConfigured()).toBe(false)
+    vi.stubEnv("GITHUB_TEAM_ID", "1")
+    expect(isGithubConfigured(1)).toBe(true)
+    expect(isGithubConfigured(2)).toBe(false)
   })
 })
 

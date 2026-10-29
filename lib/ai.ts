@@ -173,6 +173,12 @@ export function clip(text: string, max: number): string {
   return text.length > max ? `${text.slice(0, max)}\n…(이하 생략)` : text
 }
 
+// 사용자가 붙여 넣은 글을 태그로 감싸 AI에 넘긴다. 글 안에 닫는 태그를 넣어 지시처럼 보이게 하는 것을 막는다.
+export function wrapUserText(tag: string, text: string): string {
+  const safe = text.replace(new RegExp(`<\\s*/?\\s*${tag}\\b[^>]*>`, "gi"), (m) => m.replace("<", "&lt;"))
+  return `<${tag}>\n${safe}\n</${tag}>`
+}
+
 export function asString(v: unknown, max = 400): string | null {
   return typeof v === "string" && v.trim() ? v.trim().slice(0, max) : null
 }

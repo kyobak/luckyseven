@@ -8,6 +8,7 @@ import {
   createIssue,
   proposeChange,
   requestReview,
+  resyncGithub,
   retryGithub,
   suggestForTask,
 } from "@/app/actions/tasks"
@@ -15,17 +16,18 @@ import { ActionButton, ActionForm, Reveal } from "@/components/forms"
 import { TaskChips } from "@/components/TaskBits"
 import { requireUser } from "@/lib/auth"
 import { query, queryOne } from "@/lib/db"
-import { STATUS_LABEL, formatDateTime } from "@/lib/format"
+import { STATUS_LABEL, formatDateTime, parseId } from "@/lib/format"
 import { isGithubConfigured } from "@/lib/github"
-import { loadTask } from "@/lib/tasks"
+import { canAccept, canApproveChange, canAssign, canConfirmReview, canManageIssue, canProposeChange, canRequestReview } from "@/lib/permissions"
+import { MAX_PR_CHARS, loadTask } from "@/lib/tasks"
 
 // 이 화면의 서버 동작은 AI 응답을 기다리므로, 잘려서 한 번 더 묻는 경우까지 함수 제한 시간을 넉넉히 둔다(Vercel Fluid 기본·최대 300초).
 export const maxDuration = 300
 
 export default async function TaskPage({ params }: { params: Promise<{ id: string }> }) {
   const user = await requireUser()
-  const id = Number((await params).id)
-  if (!Number.isInteger(id) || id <= 0) notFound()
+  const id = parseId((await params).id)
+  if (!id) notFound()
   const task = await loadTask(user.teamId, id)
   if (!task) notFound()
 
@@ -52,8 +54,8 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
         WHERE r.task_id = $1 ORDER BY r.id DESC LIMIT 1`,
       [id],
     ),
-    queryOne<{ old_decision: string; new_decision: string; new_title: string; new_description: string; new_done_criteria: string; proposer: string | null }>(
-      `SELECT p.old_decision, p.new_decision, p.new_title, p.new_description, p.new_done_criteria, u.name AS proposer
+    queryOne<{ id: number; old_decision: string; new_decision: string; new_title: string; new_description: string; new_done_criteria: string; proposer: string | null }>(
+      `SELECT p.id, p.old_decision, p.new_decision, p.new_title, p.new_description, p.new_done_criteria, u.name AS proposer
          FROM change_proposals p LEFT JOIN users u ON u.id = p.proposed_by
         WHERE p.task_id = $1 AND p.status = 'pending' ORDER BY p.id DESC LIMIT 1`,
       [id],
@@ -65,14 +67,14 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
     ),
   ])
 
-  const isLeader = user.role === "leader"
+  // 버튼을 보여 줄지는 서버 동작과 같은 규칙(lib/permissions.ts)으로 정한다.
   const isAssignee = task.assignee_id === user.id
-  const canWork = isAssignee || isLeader
+  const canWork = canManageIssue(user, task)
   const suggestion = task.suggestion
   const suggestedMember = members.find((m) => m.name === suggestion?.assignee)
   // 깃허브 이슈의 담당 지정은 담당자가 등록한 깃허브 아이디로 한다(F5).
   const assigneeHasGithub = !!members.find((m) => m.id === task.assignee_id)?.github_login
-  const githubOn = isGithubConfigured()
+  const githubOn = isGithubConfigured(user.teamId)
 
   return (
     <>
@@ -148,8 +150,8 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
                 <dt>바뀔 완료 조건</dt>
                 <dd>{proposal.new_done_criteria || "그대로"}</dd>
               </dl>
-              {isLeader ? (
-                <ActionButton action={approveChange.bind(null, task.id)} label="변경 승인" pendingLabel="반영하는 중…" variant="primary" />
+              {canApproveChange(user) ? (
+                <ActionButton action={approveChange.bind(null, task.id, proposal.id)} label="변경 승인" pendingLabel="반영하는 중…" variant="primary" />
               ) : (
                 <p className="hint">팀장이 승인하면 태스크에 반영돼요.</p>
               )}
@@ -159,7 +161,7 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
           {task.status === "needs_check" ? (
             <section className="card" aria-labelledby="task-assign">
               <h2 id="task-assign">담당 정하기</h2>
-              {isLeader ? (
+              {canAssign(user, task) ? (
                 <div className="stack">
                   <p className="muted">회의에서 담당자나 마감일이 정해지지 않았어요. AI 제안을 참고해 팀장이 확정해요.</p>
                   <ActionButton action={suggestForTask.bind(null, task.id)} label="담당 제안 받기" pendingLabel="AI가 담당을 고르는 중…" />
@@ -203,7 +205,7 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
           {task.status === "pending_accept" ? (
             <section className="card" aria-labelledby="task-accept">
               <h2 id="task-accept">담당 수락</h2>
-              {isAssignee ? (
+              {canAccept(user, task) ? (
                 <div className="stack">
                   <p className="muted">회의에서 내가 담당으로 정해졌어요. 수락하면 업무가 시작돼요.</p>
                   <ActionButton action={acceptTask.bind(null, task.id)} label="수락" pendingLabel="수락하는 중…" variant="primary" />
@@ -234,16 +236,28 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
                     <strong style={{ fontWeight: 600 }}>이슈 생성됨</strong> · #{issue.number} · 담당 {task.assignee_name}
                   </p>
                   {issue.github_state === "linked" && issue.github_url ? (
-                    <p>
-                      <a href={issue.github_url} target="_blank" rel="noreferrer">
-                        깃허브 이슈 열기
-                      </a>
-                    </p>
+                    <div className="stack" style={{ gap: 10 }}>
+                      <p>
+                        <a href={issue.github_url} target="_blank" rel="noreferrer">
+                          깃허브 이슈 열기
+                        </a>
+                      </p>
+                      {issue.github_error ? (
+                        <>
+                          <p className="muted">{issue.github_error}</p>
+                          {canWork && githubOn ? (
+                            <ActionButton action={resyncGithub.bind(null, task.id)} label="이슈 내용 다시 맞추기" pendingLabel="맞추는 중…" />
+                          ) : null}
+                        </>
+                      ) : null}
+                    </div>
                   ) : issue.github_state === "failed" ? (
                     <div className="stack" style={{ gap: 10 }}>
                       <p className="muted">{issue.github_error ?? "깃허브로 보내지 못했어요."} 앱 안의 이슈로 관리하고 있어요.</p>
-                      {canWork ? <ActionButton action={retryGithub.bind(null, task.id)} label="다시 보내기" pendingLabel="보내는 중…" /> : null}
+                      {canWork && githubOn ? <ActionButton action={retryGithub.bind(null, task.id)} label="다시 보내기" pendingLabel="보내는 중…" /> : null}
                     </div>
+                  ) : githubOn ? (
+                    <p className="muted">아직 깃허브로 보내지 않았어요. 앱 안의 이슈로 관리하고 있어요.</p>
                   ) : (
                     <p className="muted">깃허브 미연결 · 팀 저장소가 연결되지 않아 앱 안의 이슈로 관리해요.</p>
                   )}
@@ -262,7 +276,7 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
             </section>
           ) : null}
 
-          {task.status === "in_progress" && canWork ? (
+          {task.status === "in_progress" && canRequestReview(user, task) ? (
             <section className="card" aria-labelledby="task-pr">
               <h2 id="task-pr">PR로 검수받기</h2>
               <p className="muted" style={{ marginBottom: 16 }}>
@@ -276,7 +290,7 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
                   </div>
                   <div className="field">
                     <label htmlFor="prBody">PR 설명</label>
-                    <textarea id="prBody" name="prBody" className="textarea" rows={8} maxLength={10000} required />
+                    <textarea id="prBody" name="prBody" className="textarea" rows={8} maxLength={MAX_PR_CHARS} required />
                     <span className="hint">
                       무엇을 바꿨고 어떻게 확인하는지 PR 본문을 그대로 붙여 넣어요. 검수를 위해 PR 설명과 태스크의 회의 결정이 AI 모델로 보내져요.
                     </span>
@@ -295,11 +309,11 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
                 <dt>완료 조건</dt>
                 <dd>{task.done_criteria || "정해진 완료 조건이 없어요"}</dd>
                 <dt>AI 판정</dt>
-                <dd>{review.verdict ? <span className="verdict">{review.verdict}</span> : <span className="muted">{review.ai_error ?? "판정이 없어요."}</span>}</dd>
+                <dd>{review.verdict ? <span className="verdict" data-testid="ai-verdict">{review.verdict}</span> : <span className="muted">{review.ai_error ?? "판정이 없어요."}</span>}</dd>
                 <dt>근거</dt>
                 <dd>
                   {review.reasons?.length ? (
-                    <ul className="bullets" style={{ fontSize: 16 }}>
+                    <ul className="bullets" style={{ fontSize: 16 }} data-testid="ai-reasons">
                       {review.reasons.map((r, i) => (
                         <li key={i}>{r}</li>
                       ))}
@@ -320,7 +334,7 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
                 </dd>
               </dl>
               <div style={{ marginTop: 20 }}>
-                {task.status === "in_review" ? (
+                {canConfirmReview(user, task) ? (
                   <div className="stack" style={{ gap: 10 }}>
                     <p className="hint">근거를 확인한 팀장·팀원 누구나(PR을 올린 본인 포함) 최종 확인할 수 있어요.</p>
                     <ActionButton action={confirmReview.bind(null, task.id)} label="최종 확인" pendingLabel="확인하는 중…" variant="primary" />
@@ -336,7 +350,7 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
         </div>
 
         <div className="stack">
-          {!proposal && task.status !== "done" ? (
+          {!proposal && canProposeChange(user, task) ? (
             <section className="card" aria-labelledby="task-propose">
               <h2 id="task-propose">결정이 바뀌었나요?</h2>
               <p className="muted small" style={{ marginBottom: 14 }}>

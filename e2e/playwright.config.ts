@@ -10,7 +10,8 @@ export default defineConfig({
   testMatch: /[\\/]S[1-9]\d*\.spec\.ts$/,
   workers: 1,
   retries: 0,
-  timeout: 120_000,
+  // 주최 측 실행은 테스트마다 90초 제한이 있어 같게 둔다. AI 응답 대기는 spec에서 75초까지만 기다린다.
+  timeout: 90_000,
   expect: { timeout: 10_000 },
   reporter: [["list"], ["html", { open: "never" }]],
   use: {

@@ -60,16 +60,35 @@ describe("parseResult: AI 회의 정리 응답 검사", () => {
     const r = parseResult(
       {
         changes: [
-          { decision_id: 12, new_decision: "로그인은 카카오 OAuth만 쓴다", task_title: "카카오 OAuth 로그인 구현" },
-          { decision_id: "12", new_decision: "문자열 번호도 받는다", task_title: "같은 결정" },
           { decision_id: 99, new_decision: "없는 결정", task_title: "무시" },
           { decision_id: 12, task_title: "새 결정 없음" },
+          { decision_id: 12, new_decision: "로그인은 카카오 OAuth만 쓴다", task_title: "카카오 OAuth 로그인 구현" },
+          { decision_id: "13", new_decision: "문자열 번호도 받는다", task_title: "다른 결정" },
+        ],
+      },
+      new Set([12, 13]),
+    )
+    expect(r.changes.map((c) => c.new_decision)).toEqual(["로그인은 카카오 OAuth만 쓴다", "문자열 번호도 받는다"])
+    expect(r.changes[0].task_description).toBe("로그인은 카카오 OAuth만 쓴다")
+  })
+
+  it("바뀐 할 일 이름이 빠져도 결정 변경은 받는다(이름은 연결된 태스크 이름을 그대로 쓴다)", () => {
+    const r = parseResult({ changes: [{ decision_id: 12, new_decision: "로그인은 카카오 OAuth만 쓴다" }] }, new Set([12]))
+    expect(r.changes).toHaveLength(1)
+    expect(r.changes[0].task_title).toBeNull()
+  })
+
+  it("같은 이전 결정에 바뀐 결정이 둘 오면 첫 번째만 받아 수정안이 겹치지 않는다", () => {
+    const r = parseResult(
+      {
+        changes: [
+          { decision_id: 12, new_decision: "로그인은 카카오 OAuth만 쓴다", task_title: "카카오 OAuth 로그인 구현" },
+          { decision_id: "12", new_decision: "로그인은 구글 OAuth만 쓴다", task_title: "구글 OAuth 로그인 구현" },
         ],
       },
       new Set([12]),
     )
-    expect(r.changes.map((c) => c.new_decision)).toEqual(["로그인은 카카오 OAuth만 쓴다", "문자열 번호도 받는다"])
-    expect(r.changes[0].task_description).toBe("로그인은 카카오 OAuth만 쓴다")
+    expect(r.changes.map((c) => c.new_decision)).toEqual(["로그인은 카카오 OAuth만 쓴다"])
   })
 })
 
@@ -83,5 +102,25 @@ describe("findMember: 회의 대화의 담당자 이름을 팀원과 맞춘다",
   it("팀에 없는 이름이나 빈 값은 담당자로 정하지 않는다", () => {
     expect(findMember(members, "박외부")).toBeNull()
     expect(findMember(members, null)).toBeNull()
+    expect(findMember(members, "  ")).toBeNull()
+  })
+
+  it("이름이 겹치면 더 긴 이름을 고른다", () => {
+    const team: Member[] = [
+      { id: 1, name: "민수", role: "member" },
+      { id: 2, name: "김민수", role: "member" },
+    ]
+    expect(findMember(team, "김민수님")?.id).toBe(2)
+    expect(findMember(team, "민수")?.id).toBe(1)
+  })
+
+  it("누군지 하나로 정할 수 없으면 담당을 비워 팀장이 확인하게 한다", () => {
+    const team: Member[] = [
+      { id: 1, name: "이팀원", role: "member" },
+      { id: 2, name: "이팀원", role: "member" },
+      { id: 3, name: "김팀장", role: "leader" },
+    ]
+    expect(findMember(team, "이팀원")).toBeNull()
+    expect(findMember(team, "이팀원과 김팀장")).toBeNull()
   })
 })

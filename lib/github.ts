@@ -7,8 +7,12 @@ function repoPath(): string | null {
   return /^[\w.-]+\/[\w.-]+$/.test(path) ? path : null
 }
 
-export function isGithubConfigured() {
-  return !!process.env.GITHUB_TOKEN?.trim() && repoPath() !== null
+// 배포 사이트에는 다른 팀도 가입할 수 있으므로, 저장소 연동은 GITHUB_TEAM_ID에 적은 우리 팀에서만 켠다.
+// teamId를 주면 그 팀이 연동 대상인지까지 본다. 주지 않으면 설정이 들어왔는지만 본다(/__health용).
+export function isGithubConfigured(teamId?: number) {
+  const ownerTeam = process.env.GITHUB_TEAM_ID?.trim()
+  if (!process.env.GITHUB_TOKEN?.trim() || repoPath() === null || !ownerTeam) return false
+  return teamId === undefined || ownerTeam === String(teamId)
 }
 
 function githubHeaders() {

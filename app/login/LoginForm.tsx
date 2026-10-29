@@ -2,11 +2,12 @@
 
 import { useActionState } from "react"
 import { login } from "@/app/actions/auth"
+import { submitKeepingInput } from "@/components/forms"
 
 export function LoginForm() {
   const [state, formAction, pending] = useActionState(login, null)
   return (
-    <form action={formAction} className="form">
+    <form action={formAction} onSubmit={submitKeepingInput(formAction)} className="form">
       <div className="field">
         <label htmlFor="email">이메일</label>
         <input id="email" name="email" type="email" className="input" autoComplete="email" required />

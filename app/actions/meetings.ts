@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache"
 import { requireUser } from "@/lib/auth"
 import { query, queryOne } from "@/lib/db"
-import { formString, isIsoDate, todayInSeoul } from "@/lib/format"
+import { formString, isIsoDate, parseId, todayInSeoul } from "@/lib/format"
 import { MAX_MEETING_CHARS, STALE_PENDING_MINUTES, processMeeting } from "@/lib/meetings"
 import { takeAiQuota } from "@/lib/rate-limit"
 import type { ActionResult } from "@/lib/types"
@@ -42,6 +42,7 @@ export async function createMeeting(_prev: ActionResult | null, form: FormData):
 
 export async function retryMeeting(meetingId: number, _prev: ActionResult | null): Promise<ActionResult> {
   const user = await requireUser()
+  if (!parseId(meetingId)) return { ok: false, message: "회의를 찾을 수 없어요." }
   const blocked = await takeAiQuota(user)
   if (blocked) return { ok: false, message: blocked }
   // 실패했거나, 처리 중에 서버가 멈춰 오래 '정리 중'으로 남은 회의만 다시 정리해 같은 할 일이 두 번 만들어지지 않게 한다.

@@ -30,6 +30,12 @@ export function formatDateTime(value: string | Date): string {
   }).format(new Date(value))
 }
 
+// 주소·폼·버튼에서 받은 번호를 DB의 INT 범위(1~2147483647)로 확인한다. 범위를 넘는 번호가 DB 오류(500)로 번지지 않게 한다.
+export function parseId(raw: unknown): number | null {
+  const n = typeof raw === "number" ? raw : typeof raw === "string" && /^\d{1,10}$/.test(raw.trim()) ? Number(raw.trim()) : NaN
+  return Number.isInteger(n) && n >= 1 && n <= 2_147_483_647 ? n : null
+}
+
 export function formString(form: FormData, key: string): string {
   const v = form.get(key)
   return typeof v === "string" ? v.trim() : ""

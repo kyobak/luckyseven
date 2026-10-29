@@ -1,9 +1,20 @@
 "use client"
 
-import { useActionState, useEffect, useState, type ReactNode } from "react"
+import { startTransition, useActionState, useEffect, useState, type FormEvent, type ReactNode } from "react"
 import type { ActionResult } from "@/lib/types"
 
 type Action = (prev: ActionResult | null, form: FormData) => Promise<ActionResult>
+
+// <form action>만 쓰면 React 19가 실패한 뒤에도 입력 칸을 비운다. onSubmit에서 직접 보내 입력이 남게 한다.
+// action은 그대로 둬서, 화면 스크립트가 뜨기 전에 누르면 브라우저가 서버 동작으로 POST한다(비밀번호가 주소에 붙지 않게).
+// onSubmit이 기본 동작을 막고 전환을 시작하면 React는 action을 다시 부르지도, 입력을 비우지도 않는다(react-dom 19.1).
+export function submitKeepingInput(formAction: (form: FormData) => void) {
+  return (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault()
+    const form = new FormData(e.currentTarget)
+    startTransition(() => formAction(form))
+  }
+}
 
 function Message({ state }: { state: ActionResult | null }) {
   if (!state?.message) return null
@@ -60,7 +71,7 @@ export function ActionForm({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state])
   return (
-    <form action={formAction} className="form">
+    <form action={formAction} onSubmit={submitKeepingInput(formAction)} className="form">
       {children}
       <div className="btn-row">
         <button type="submit" className="btn btn-primary" disabled={pending}>

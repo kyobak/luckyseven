@@ -6,10 +6,14 @@ import { loadTasks } from "@/lib/tasks"
 import type { MeetingSummary } from "@/lib/types"
 
 // F3: 여러 회의를 하나로 묶은 팀 전체 최신 문서. 바뀐 결정은 빼고 지금 유효한 것만 보여 준다.
+// 회의에서 나왔지만 팀장 승인을 기다리는 바뀐 결정은 '승인 대기'로 표시해 확정된 결정과 헷갈리지 않게 한다.
 export default async function TeamDocPage() {
   const user = await requireUser()
-  const decisions = await query<{ text: string; meeting_title: string | null }>(
-    `SELECT d.text, m.title AS meeting_title FROM decisions d LEFT JOIN meetings m ON m.id = d.meeting_id
+  const decisions = await query<{ text: string; meeting_title: string | null; waiting: boolean }>(
+    `SELECT d.text, m.title AS meeting_title,
+            (EXISTS (SELECT 1 FROM change_proposals p WHERE p.new_decision_id = d.id AND p.status = 'pending')
+             AND NOT EXISTS (SELECT 1 FROM tasks t WHERE t.decision_id = d.id)) AS waiting
+       FROM decisions d LEFT JOIN meetings m ON m.id = d.meeting_id
       WHERE d.team_id = $1 AND d.status = 'active' ORDER BY d.id DESC`,
     [user.teamId],
   )
@@ -40,7 +44,10 @@ export default async function TeamDocPage() {
         <SummaryDoc
           idPrefix="team"
           items={{
-            decisions: decisions.map((d) => ({ text: d.text, note: d.meeting_title ?? undefined })),
+            decisions: decisions.map((d) => ({
+              text: d.text,
+              note: [d.waiting ? "승인 대기" : null, d.meeting_title].filter(Boolean).join(" · ") || undefined,
+            })),
             todos: tasks.map((t) => ({ title: t.title, assignee: t.assignee_name, due: t.due_date, href: `/tasks/${t.id}` })),
             questions,
             terms: [...termMap].map(([term, meaning]) => ({ term, meaning })),

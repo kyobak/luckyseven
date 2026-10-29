@@ -13,6 +13,8 @@ async function logIn(page: Page, email: string, password: string) {
 }
 
 const prDescription = fs.readFileSync(path.join(__dirname, "../fixtures/pr-12.txt"), "utf-8")
+// AI 판정은 이 셋 중 하나만 나온다.
+const VERDICT = /^(충족|일부 충족|불일치)$/
 
 test("S4 팀원이 PR을 연결해 회의 결정과 대조한 검수를 받고, 근거를 본 팀장이 최종 확인한다", async ({ page, browser }) => {
   await logIn(page, E2E_USER_EMAIL, E2E_USER_PASSWORD)
@@ -23,29 +25,31 @@ test("S4 팀원이 PR을 연결해 회의 결정과 대조한 검수를 받고, 
   await page.getByRole("link", { name: "본인인증 구현" }).click()
   // 3. 'PR 연결' 버튼을 누른다
   await page.getByRole("button", { name: "PR 연결" }).click()
-  // 4. PR 링크를 입력한다
+  // 4. PR 링크에 'https://github.com/example/goods-app/pull/12'를 입력한다
   await page.getByLabel("PR 링크").fill("https://github.com/example/goods-app/pull/12")
-  // 5. PR 설명 입력칸에 PR 설명을 붙여 넣는다
+  // 5. PR 설명 입력칸에 e2e/fixtures/pr-12.txt의 내용을 붙여 넣는다
   await page.getByLabel("PR 설명").fill(prDescription)
   // 6. '검수하기' 버튼을 누른다 (AI 판정을 기다림)
   await page.getByRole("button", { name: "검수하기" }).click()
-  await expect(page.getByRole("region", { name: "검수 결과" })).toContainText(/충족|불일치/, { timeout: 60_000 })
+  await expect(page.getByTestId("ai-verdict")).toHaveText(VERDICT, { timeout: 75_000 })
 
   // 7. 팀장 계정으로 상단 메뉴에서 '검수 대기'를 누른다 (팀장 창은 새로 열고 팀원 창은 유지)
   const leaderContext = await browser.newContext()
   const leader = await leaderContext.newPage()
   await logIn(leader, E2E_LEADER_EMAIL, E2E_LEADER_PASSWORD)
   await leader.getByRole("navigation").getByRole("link", { name: "검수 대기" }).click()
-  // 8. '본인인증 구현'을 열고 회의 결정·완료 조건·판정·근거를 확인한 뒤 '최종 확인' 버튼을 누른다
+  // 8. '본인인증 구현'을 연다
   await leader.getByRole("link", { name: "본인인증 구현" }).click()
+  // 9. '검수 결과'의 근거를 보고 '최종 확인' 버튼을 누른다
   const review = leader.getByRole("region", { name: "검수 결과" })
-  await expect(review).toContainText("회의 결정")
-  await expect(review).toContainText("완료 조건")
-  await expect(review).toContainText(/충족|일부 충족|불일치/)
-  await expect(review).toContainText("근거")
-  await leader.getByRole("button", { name: "최종 확인" }).click()
+  await expect(review.getByTestId("ai-reasons").getByRole("listitem").first()).toBeVisible()
+  await review.getByRole("button", { name: "최종 확인" }).click()
 
-  // expected: 최종 확인한 뒤 상태가 '완료'로 바뀐다
+  // expected: 검수 화면에 회의 결정(시드 결정 문장)·완료 조건·AI 판정·근거가 보이고, 최종 확인한 뒤 상태가 '완료'로 바뀐다
   await expect(leader.getByTestId("task-status")).toHaveText("완료")
+  await expect(review).toContainText("신고 남용을 막기 위해 본인인증을 도입한다")
+  await expect(review).toContainText("본인인증을 마치지 않은 계정은 신고를 등록할 수 없다")
+  await expect(review.getByTestId("ai-verdict")).toHaveText(VERDICT)
+  await expect(review.getByTestId("ai-reasons").getByRole("listitem").first()).toBeVisible()
   await leaderContext.close()
 })

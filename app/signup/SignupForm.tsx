@@ -2,12 +2,13 @@
 
 import { useActionState, useState } from "react"
 import { signup } from "@/app/actions/auth"
+import { submitKeepingInput } from "@/components/forms"
 
 export function SignupForm() {
   const [state, formAction, pending] = useActionState(signup, null)
   const [mode, setMode] = useState<"create" | "join">("create")
   return (
-    <form action={formAction} className="form">
+    <form action={formAction} onSubmit={submitKeepingInput(formAction)} className="form">
       <div className="field">
         <label htmlFor="name">이름</label>
         <input id="name" name="name" className="input" autoComplete="name" maxLength={30} required />
