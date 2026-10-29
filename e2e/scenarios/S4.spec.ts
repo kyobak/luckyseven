@@ -13,10 +13,10 @@ async function logIn(page: Page, email: string, password: string) {
 }
 
 const prDescription = fs.readFileSync(path.join(__dirname, "../fixtures/pr-12.txt"), "utf-8")
-// AI 판정은 이 셋 중 하나만 나온다.
-const VERDICT = /^(충족|일부 충족|불일치)$/
+// 이 PR 설명은 회의 결정과 완료 조건을 그대로 다루므로 판정은 '충족'이나 '일부 충족'이다('불일치'면 완료할 수 없다).
+const VERDICT = /^(충족|일부 충족)$/
 
-test("S4 팀원이 PR을 연결해 회의 결정과 대조한 검수를 받고, 근거를 본 팀장이 최종 확인한다", async ({ page, browser }) => {
+test("S4 팀원이 PR을 연결해 회의 결정과 대조한 검수를 받고, PR을 올리지 않은 팀장이 근거를 보고 최종 확인한다", async ({ page, browser }) => {
   await logIn(page, E2E_USER_EMAIL, E2E_USER_PASSWORD)
 
   // 1. 상단 메뉴에서 '내 업무'를 누른다
