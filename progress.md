@@ -5,7 +5,7 @@ Agent가 서비스 저장소 루트의 `progress.md`로 복사해 이어 쓴다(
 ## 현재 상태
 
 - 실제 서비스 저장소 폴더: ~/Desktop/luckyseven
-- 현재 단계 / 다음 행동: 3단계 보완 — 2026-10-30 구현 점검에서 나온 항목(실패해도 입력 유지, 권한 규칙 한곳으로, 깃허브 연동을 한 팀으로 제한·이슈 동기화 실패 표시, 중복 제안·중복 이슈 막기, 멈춘 회의 재정리 겹침 막기, 큰 번호 404, AI 지시 주입 막기, 횟수 제한 보강, 흐름 E2E 확인 강화)을 고침. 다음: 학생이 Vercel에 GITHUB_TEAM_ID 설정, 배포 사이트에서 S2~S5 확인, 제출 요건 '회원가입·로그인' 체크 여부 확인
+- 현재 단계 / 다음 행동: 제출 전 최종 점검(SUBMISSION_CHECK) 반영 — 2026-10-30 기능 번호 F1~F8로 정리(옛 F0→F8, F9→F7), 로그인 기능 완료 조건 보강, 문제정의·흐름 정합성 정리(f4df71f), 검수 AI 응답 읽기 보강(d2781d6). 이 맥에는 docker가 없어 docker 재현은 GitHub Actions scenarios로 확인. 다음: 학생이 제출 요건 '회원가입·로그인' 체크 확인, Vercel GITHUB_TEAM_ID 설정, 역할·한 일·발표 PDF 입력
 - 학생에게 확인할 내용: (학생 답 대기) statement 한 문장으로 줄일지 / F6 최종 확인에서 PR 올린 본인을 뺄지(E5와 일관성) / E1·E2 보완 또는 제외 / insight.claim 다듬기 / 깃허브 이슈 실제 생성 확인 / R1 문구를 원문(복수응답 39.7%)대로 고친 것 확인
 
 ## 1. GitHub 준비
@@ -79,7 +79,7 @@ Agent가 서비스 저장소 루트의 `progress.md`로 복사해 이어 쓴다(
 - [x] 화면 다듬기(문구·배치·빈 화면 안내·시각)는 (팀이 준 Mercury 디자인 문서 기준으로 1차 적용) 학생이 정한 방향 안에서 Agent가 만들어 보여 주고 학생이 고름
 - [x] docs/scenarios.yaml의 메뉴·버튼 이름이 실제 화면과 같은지 확인, 화면 이름을 바꾸면 흐름·spec도 같은 commit에서 수정
 - [x] 로그인 전에는 로그인 필요 화면이 열리지 않음, 없는 주소는 404(500 아님), 주 사용 플랫폼 화면 폭에서 깨지지 않음
-- [x] 실패 처리와 의미 있는 테스트, 실행한 검사 결과 기록 (Vitest 단위 테스트 53개 — AI 응답 검사·권한 규칙·번호 검사·문서 YAML 형식 포함, ESLint, 타입 검사, 빌드를 CI checks에서 실행)
+- [x] 실패 처리와 의미 있는 테스트, 실행한 검사 결과 기록 (Vitest 단위 테스트 56개 — AI 응답 검사·권한 규칙·번호 검사·문서 YAML 형식 포함, ESLint, 타입 검사, 빌드를 CI checks에서 실행)
 - [x] 의미 있는 변경 commit/push, CI·자동 배포 결과 확인
 - 완료한 과업 / 검사 결과 / 남은 구현: F1~F8 구현(회의 전 요약·진척도는 기획에서 제외, 2026-10-30 기능 번호를 F1~F8로 다시 매김: 옛 F0→F8, 옛 F9→F7). lint·typecheck·Vitest·build 통과, 로컬 /__health 200(빈 DB에서 1초), 로그인 전 보호 페이지 307→/login, 없는 주소와 범위를 넘는 번호 404. AI 실제 응답은 CI scenarios에서 확인
 
@@ -97,12 +97,12 @@ Agent가 서비스 저장소 루트의 `progress.md`로 복사해 이어 쓴다(
 - [x] viewport를 spec에서 바꾸지 않음, platform의 화면(both면 둘 다)에서 통과
 - [x] globalSetup·storageState 등 playwright.config.ts에만 있는 설정에 기대지 않음
 - [x] `docker compose down -v`, `docker compose up -d --build` 뒤 `npx playwright test`로 모든 흐름 통과 (이 맥에 docker가 없어 GitHub Actions scenarios로 같은 순서 확인)
-- 흐름별 E2E 결과(통과 / 실패 단계와 이유): CI(docker, 빈 DB, 실제 AI, b695b68): S1 8.0s, S2 1.3s, S3 1.5s, S4 6.3s, S5 11.1s 모두 통과
+- 흐름별 E2E 결과(통과 / 실패 단계와 이유): CI(docker, 빈 DB, 실제 AI, d2781d6, run 40964128266): S1 7.2s, S2 1.3s, S3 1.5s, S4 6.9s, S5 11.6s 모두 통과. 그 전 42a6216·f4df71f에서는 S4가 실패(검수 AI 응답 JSON 안의 따옴표로 판정을 읽지 못함) → d2781d6에서 고침
 
 ## 7. 최종 검증
 
 - [ ] 실제 배포에서 인증·핵심 과업·대표 실패 동작과 환경변수 확인 (지금까지 확인: 학생이 회원가입·회의 올리기·AI 정리(F8·F1·F2) 확인, /__health db ok, 로그인 전 보호·404. 남은 것: 배포 사이트에서 S2~S5(수락·이슈·검수·결정 변경) 확인)
-- [x] 빈 DB의 docker 앱에서 platform 화면으로 모든 흐름 E2E 통과 (CI scenarios, 2197c4c 기준 S1~S5 통과), spec이 steps·expected 그대로인지 다시 읽음, 프로젝트 검사, 비밀값 노출 확인
+- [x] 빈 DB의 docker 앱에서 platform 화면으로 모든 흐름 E2E 통과 (CI scenarios, d2781d6 기준 S1~S5 통과), spec이 steps·expected 그대로인지 다시 읽음, 프로젝트 검사, 비밀값 노출 확인
 - [x] 최종 기본 브랜치 push, 해당 commit의 CI 성공·자동 배포 확인 (2197c4c·5634bc7)
 - [x] 같은 배포 URL을 다시 저장해 대시보드 UP·최종 배포 commit 일치 확인 (5634bc7)
 - [ ] 학생이 자료 → 제출 요건 화면에서 노란 줄이 없다고 확인 (2026-10-30: '회원가입·로그인' 항목만 체크 안 됨 → 시드 계정 역할을 흐름 account(팀원)와 맞추고 로그인 설명을 compose·scenarios·README에 명시, 다음 회차 결과 확인 대기)
