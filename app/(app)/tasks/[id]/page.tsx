@@ -27,8 +27,8 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
   if (!task) notFound()
 
   const [issue, review, proposal, events, members] = await Promise.all([
-    queryOne<{ number: number; github_state: "unlinked" | "linked" | "failed"; github_url: string | null }>(
-      "SELECT number, github_state, github_url FROM issues WHERE task_id = $1",
+    queryOne<{ number: number; github_state: "unlinked" | "linked" | "failed"; github_url: string | null; github_error: string | null }>(
+      "SELECT number, github_state, github_url, github_error FROM issues WHERE task_id = $1",
       [id],
     ),
     queryOne<{
@@ -221,7 +221,7 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
                     </p>
                   ) : issue.github_state === "failed" ? (
                     <div className="stack" style={{ gap: 10 }}>
-                      <p className="muted">깃허브로 보내지 못했어요. 앱 안의 이슈로 관리하고 있어요.</p>
+                      <p className="muted">{issue.github_error ?? "깃허브로 보내지 못했어요."} 앱 안의 이슈로 관리하고 있어요.</p>
                       {canWork ? <ActionButton action={retryGithub.bind(null, task.id)} label="다시 보내기" pendingLabel="보내는 중…" /> : null}
                     </div>
                   ) : (

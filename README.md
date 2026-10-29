@@ -52,7 +52,7 @@ docker compose up -d --build
 | `AI_GATEWAY_API_KEY` | 서비스 AI 기능용 키. 서버만 읽어요 | 로컬 `.env.local`, Vercel 환경변수, GitHub Secrets |
 | `SEED_USER_EMAIL`, `SEED_USER_PASSWORD` | 로컬 docker 시드 계정(팀장). E2E가 이 계정으로 로그인 | `docker-compose.yml` (값을 직접 적음) |
 | `SEED_MEMBER_EMAIL`, `SEED_MEMBER_PASSWORD` | 로컬 docker 시드 계정(팀원). `e2e/env.ts` 기본값과 같은 값 | `docker-compose.yml` (값을 직접 적음) |
-| `GITHUB_TOKEN`, `GITHUB_REPO` | 깃허브 이슈 생성·assign(F5). 없으면 앱 안의 이슈로만 관리 | Vercel 환경변수만 (저장소에 넣지 않음) |
+| `GITHUB_TOKEN`, `GITHUB_REPO` | 깃허브 이슈 생성·assign(F5). 토큰은 이 저장소의 Issues 읽기·쓰기 권한이 필요하고, 저장소는 `owner/repo`(또는 저장소 주소). 담당자 지정은 회원가입 때 넣은 깃허브 아이디가 저장소 협업자일 때만 돼요. 없으면 앱 안의 이슈로만 관리 | Vercel 환경변수만 (저장소에 넣지 않음) |
 | `AI_MODEL_FAST`, `AI_MODEL_REVIEW` | 모델을 바꿀 때만(선택) | Vercel 환경변수 |
 
 시드 계정 변수는 배포 사이트에 넣지 않아요. 배포 사이트에서는 '회원가입'으로 팀을 만들어 써요.

@@ -104,8 +104,17 @@ async function pushToGithub(issueId: number, taskId: number, teamId: number) {
     const url = await createGithubIssue({ title: task.title, body: issueBody(task), assigneeLogin: assignee?.github_login ?? null })
     await query("UPDATE issues SET github_state = 'linked', github_url = $2, github_error = NULL WHERE id = $1", [issueId, url])
   } catch (err) {
-    console.error("github issue failed", (err as Error).message)
-    await query("UPDATE issues SET github_state = 'failed', github_error = $2 WHERE id = $1", [issueId, "깃허브에 보내지 못했어요."])
+    const message = (err as Error).message
+    console.error("github issue failed", message)
+    // 팀이 설정을 고칠 수 있게 상태 코드별로 이유를 남긴다(토큰 값은 남기지 않는다).
+    const reason = message.includes("401")
+      ? "깃허브 토큰이 맞지 않거나 만료됐어요."
+      : message.includes("403") || message.includes("404")
+        ? "토큰에 이 저장소의 Issues 쓰기 권한이 없거나 GITHUB_REPO가 달라요."
+        : message.includes("410")
+          ? "저장소에서 Issues 기능이 꺼져 있어요."
+          : "깃허브에 보내지 못했어요."
+    await query("UPDATE issues SET github_state = 'failed', github_error = $2 WHERE id = $1", [issueId, reason])
   }
 }
 

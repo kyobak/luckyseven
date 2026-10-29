@@ -1,26 +1,39 @@
 // F5: 팀 저장소가 연결돼 있으면 앱 안의 이슈를 깃허브 이슈로 내보낸다.
 // 연결 정보(GITHUB_TOKEN, GITHUB_REPO)는 배포 환경변수에만 두고 저장소에는 넣지 않는다.
-export function isGithubConfigured() {
-  return !!process.env.GITHUB_TOKEN && /^[\w.-]+\/[\w.-]+$/.test(process.env.GITHUB_REPO ?? "")
+// GITHUB_REPO는 "owner/repo"가 기본이지만, 저장소 주소(https://github.com/owner/repo)를 넣어도 읽는다.
+function repoPath(): string | null {
+  const raw = (process.env.GITHUB_REPO ?? "").trim()
+  const path = raw.replace(/^https?:\/\/github\.com\//i, "").replace(/\.git$/i, "").replace(/\/+$/, "")
+  return /^[\w.-]+\/[\w.-]+$/.test(path) ? path : null
 }
 
-export async function createGithubIssue(input: { title: string; body: string; assigneeLogin: string | null }): Promise<string> {
-  const res = await fetch(`https://api.github.com/repos/${process.env.GITHUB_REPO}/issues`, {
+export function isGithubConfigured() {
+  return !!process.env.GITHUB_TOKEN?.trim() && repoPath() !== null
+}
+
+function githubHeaders() {
+  return {
+    Authorization: `Bearer ${process.env.GITHUB_TOKEN?.trim()}`,
+    Accept: "application/vnd.github+json",
+    "X-GitHub-Api-Version": "2022-11-28",
+    "Content-Type": "application/json",
+  }
+}
+
+async function postIssue(input: { title: string; body: string }, assignees: string[]) {
+  return fetch(`https://api.github.com/repos/${repoPath()}/issues`, {
     method: "POST",
-    headers: {
-      Authorization: `Bearer ${process.env.GITHUB_TOKEN}`,
-      Accept: "application/vnd.github+json",
-      "X-GitHub-Api-Version": "2022-11-28",
-      "Content-Type": "application/json",
-    },
-    body: JSON.stringify({
-      title: input.title,
-      body: input.body,
-      assignees: input.assigneeLogin ? [input.assigneeLogin] : [],
-    }),
+    headers: githubHeaders(),
+    body: JSON.stringify({ title: input.title, body: input.body, assignees }),
     signal: AbortSignal.timeout(15_000),
     cache: "no-store",
   })
+}
+
+export async function createGithubIssue(input: { title: string; body: string; assigneeLogin: string | null }): Promise<string> {
+  let res = await postIssue(input, input.assigneeLogin ? [input.assigneeLogin] : [])
+  // 담당자 아이디가 저장소 협업자가 아니면 422가 난다. 이슈는 먼저 만들고 담당 지정만 빼서 다시 보낸다.
+  if (res.status === 422 && input.assigneeLogin) res = await postIssue(input, [])
   if (!res.ok) throw new Error(`GitHub ${res.status}`)
   const data = (await res.json()) as { html_url?: string }
   if (!data.html_url) throw new Error("GitHub response without url")
@@ -31,14 +44,9 @@ export async function createGithubIssue(input: { title: string; body: string; as
 export async function updateGithubIssue(issueUrl: string, input: { title: string; body: string }) {
   const number = issueUrl.match(/\/issues\/(\d+)$/)?.[1]
   if (!number) throw new Error("issue number not found")
-  const res = await fetch(`https://api.github.com/repos/${process.env.GITHUB_REPO}/issues/${number}`, {
+  const res = await fetch(`https://api.github.com/repos/${repoPath()}/issues/${number}`, {
     method: "PATCH",
-    headers: {
-      Authorization: `Bearer ${process.env.GITHUB_TOKEN}`,
-      Accept: "application/vnd.github+json",
-      "X-GitHub-Api-Version": "2022-11-28",
-      "Content-Type": "application/json",
-    },
+    headers: githubHeaders(),
     body: JSON.stringify(input),
     signal: AbortSignal.timeout(15_000),
     cache: "no-store",
