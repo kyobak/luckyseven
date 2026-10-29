@@ -43,6 +43,11 @@ export default async function MyTasksPage() {
                         </Link>
                         <TaskMeta task={t} />
                         {t.decision_text ? <p className="muted small">회의 결정: {t.decision_text}</p> : null}
+                        {t.done_criteria ? (
+                          <p className="muted small">완료 조건: {t.done_criteria}</p>
+                        ) : t.status === "pending_accept" ? (
+                          <p className="muted small">완료 조건이 아직 없어요. 수락하기 전에 어디까지 하면 끝인지 팀장과 정해요.</p>
+                        ) : null}
                       </div>
                       <TaskChips task={t} />
                       {t.status === "pending_accept" ? (

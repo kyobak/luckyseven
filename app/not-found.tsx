@@ -20,6 +20,9 @@ export default function NotFound() {
             <Link href="/" className="btn btn-tint">
               첫 화면으로
             </Link>
+            <Link href="/my" className="btn btn-outline" style={{ marginLeft: 8 }}>
+              내 업무로
+            </Link>
           </p>
         </div>
       </main>
