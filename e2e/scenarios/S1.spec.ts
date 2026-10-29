@@ -1,21 +1,21 @@
 import { test, expect } from '@playwright/test';
 
-test('S1: 새로운 기획 내용을 올리고 눈높이 쉬운 설명 만들기', async ({ page }) => {
+test('S1: 명세를 올리고 직군별 쉬운 설명과 순서도 만들기', async ({ page }) => {
   await page.goto('/');
 
-  // 1. 첫 화면에서 '새 설명 만들기' 버튼을 누른다
-  await page.getByRole('button', { name: '새 설명 만들기' }).click();
+  // 1. 첫 화면에서 '새 명세 올리기' 버튼을 누른다
+  await page.getByRole('button', { name: '새 명세 올리기' }).click();
 
-  // 2. 제목 입력칸에 '가을 팝업 부스 운영 기획 및 진행 안내'를 입력한다
-  await page.getByLabel('제목').fill('가을 팝업 부스 운영 기획 및 진행 안내');
+  // 2. 제목 입력칸에 '보스 레이드 난이도 및 보상 명세'를 입력한다
+  await page.getByLabel('제목').fill('보스 레이드 난이도 및 보상 명세');
 
-  // 3. 내용 입력칸에 부스 운영 시간과 대기 인원 안내 방법을 입력한다
+  // 3. 내용 입력칸에 입장 조건과 난이도 단계별 보스 설정을 입력한다
   await page
     .getByLabel('내용')
-    .fill('오전 10시부터 현장 예약을 받으며, 대기 인원이 20명을 넘으면 번호표 안내로 전환합니다.');
+    .fill('입장 조건: 캐릭터 레벨 30 이상, 파티 4인.\n난이도 단계: 노멀과 하드가 있으며, 하드에서는 보스 체력과 공격 패턴이 강화됩니다.');
 
-  // 4. 설명 방식 선택에서 '처음 보는 사람용 쉬운 설명'과 '한눈에 보는 순서도'를 고른다
-  await page.getByRole('checkbox', { name: '처음 보는 사람용 쉬운 설명' }).check();
+  // 4. 설명 대상에서 '프론트엔드용 쉬운 설명'과 '한눈에 보는 순서도'를 고른다
+  await page.getByRole('checkbox', { name: '프론트엔드용 쉬운 설명' }).check();
   await page.getByRole('checkbox', { name: '한눈에 보는 순서도' }).check();
 
   // 5. '쉬운 설명 만들기' 버튼을 누른다
