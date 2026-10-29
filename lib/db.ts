@@ -1,4 +1,4 @@
-import { Pool, types, type PoolClient, type QueryResultRow } from "pg"
+import { Pool, types, type PoolClient, type PoolConfig, type QueryResultRow } from "pg"
 import { SCHEMA_SQL } from "./schema"
 import { seedIfConfigured } from "./seed"
 
@@ -13,11 +13,28 @@ export function databaseUrl(): string | undefined {
   return process.env.DATABASE_URL || process.env.POSTGRES_URL || undefined
 }
 
+// sslmode=require는 libpq와 같게 "암호화는 하되 인증서 체인은 검증하지 않음"으로 맞춘다.
+// pg는 require를 체인 검증까지 하는 것으로 해석해, 자체 CA를 쓰는 호스팅 DB(Supabase 등)에서 연결이 거절된다.
+function poolConfig(raw: string): PoolConfig {
+  let url: URL
+  try {
+    url = new URL(raw)
+  } catch {
+    return { connectionString: raw, max: 5 }
+  }
+  const mode = url.searchParams.get("sslmode")
+  if (mode === "require" || mode === "prefer" || mode === "no-verify") {
+    url.searchParams.delete("sslmode")
+    return { connectionString: url.toString(), ssl: { rejectUnauthorized: false }, max: 5 }
+  }
+  return { connectionString: raw, max: 5 }
+}
+
 export function getPool(): Pool {
   if (!globalForDb.wfPool) {
     const connectionString = databaseUrl()
     if (!connectionString) throw new Error("DATABASE_URL이 설정되지 않았어요.")
-    globalForDb.wfPool = new Pool({ connectionString, max: 5 })
+    globalForDb.wfPool = new Pool(poolConfig(connectionString))
   }
   return globalForDb.wfPool
 }
@@ -51,19 +68,19 @@ async function initDatabase() {
     }
   }
   try {
-    // 서버리스에서 여러 인스턴스가 동시에 떠도 테이블 생성이 겹치지 않게 잠근다.
-    await client.query("SELECT pg_advisory_lock(727001)")
-    await client.query(SCHEMA_SQL)
+    // 서버리스에서 여러 인스턴스가 동시에 떠도 테이블 생성이 겹치지 않게 트랜잭션 단위로 잠근다.
+    // (연결 풀러의 트랜잭션 모드에서도 잠금이 같은 연결에 묶이도록 세션 잠금 대신 xact 잠금을 쓴다.)
     await client.query("BEGIN")
     try {
+      await client.query("SELECT pg_advisory_xact_lock(727001)")
+      await client.query(SCHEMA_SQL)
       await seedIfConfigured(client)
       await client.query("COMMIT")
     } catch (err) {
-      await client.query("ROLLBACK")
+      await client.query("ROLLBACK").catch(() => {})
       throw err
     }
   } finally {
-    await client.query("SELECT pg_advisory_unlock(727001)").catch(() => {})
     client.release()
   }
 }
