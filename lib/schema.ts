@@ -37,6 +37,9 @@ CREATE TABLE IF NOT EXISTS meetings (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+-- AI 정리를 시작한 시각. 오래 '정리 중'이면 처리 중에 멈춘 것으로 보고 다시 정리할 수 있게 한다.
+ALTER TABLE meetings ADD COLUMN IF NOT EXISTS ai_started_at TIMESTAMPTZ DEFAULT now();
+
 CREATE TABLE IF NOT EXISTS decisions (
   id SERIAL PRIMARY KEY,
   team_id INT NOT NULL REFERENCES teams(id) ON DELETE CASCADE,

@@ -19,6 +19,9 @@ import { STATUS_LABEL, formatDateTime } from "@/lib/format"
 import { isGithubConfigured } from "@/lib/github"
 import { loadTask } from "@/lib/tasks"
 
+// 이 화면의 서버 동작은 AI 응답을 기다리므로, 잘려서 한 번 더 묻는 경우까지 함수 제한 시간을 넉넉히 둔다(Vercel Fluid 기본·최대 300초).
+export const maxDuration = 300
+
 export default async function TaskPage({ params }: { params: Promise<{ id: string }> }) {
   const user = await requireUser()
   const id = Number((await params).id)

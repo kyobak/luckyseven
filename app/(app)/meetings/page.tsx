@@ -5,6 +5,9 @@ import { todayInSeoul } from "@/lib/format"
 import type { MeetingSummary } from "@/lib/types"
 import { MeetingUpload } from "./MeetingUpload"
 
+// 이 화면의 서버 동작은 AI 응답을 기다리므로, 잘려서 한 번 더 묻는 경우까지 함수 제한 시간을 넉넉히 둔다(Vercel Fluid 기본·최대 300초).
+export const maxDuration = 300
+
 const AI_STATUS: Record<string, string> = { done: "정리됨", failed: "정리 실패", pending: "정리 중" }
 
 export default async function MeetingsPage() {

@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { AiError, aiErrorMessage, chatJson } from "@/lib/ai"
+import { AiError, aiErrorMessage, chatJson, retryOptions } from "@/lib/ai"
 
 const opts = { model: "anthropic/claude-haiku-5.5", system: "s", user: "u", maxTokens: 10 }
 
@@ -77,6 +77,24 @@ describe("chatJson: AI Gateway 응답 처리", () => {
   it("content가 텍스트 조각 배열로 와도 이어 붙여 읽는다", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(reply([{ type: "text", text: '{"ok":' }, { type: "text", text: "true}" }])))
     await expect(chatJson(opts)).resolves.toEqual({ ok: true })
+  })
+
+  it("추론을 줄이는 옵션은 Gateway reasoning 필드로 보내고, temperature는 보내지 않는다", async () => {
+    const fetchMock = vi.fn().mockImplementation(async () => reply("{}"))
+    vi.stubGlobal("fetch", fetchMock)
+    await chatJson({ ...opts, reasoningEffort: "low" })
+    const body = JSON.parse(fetchMock.mock.calls[0][1].body)
+    expect(body.reasoning).toEqual({ effort: "low" })
+    expect(body).not.toHaveProperty("temperature")
+    await chatJson(opts)
+    expect(JSON.parse(fetchMock.mock.calls[1][1].body)).not.toHaveProperty("reasoning")
+  })
+
+  it("잘린 응답을 다시 물을 때 한도를 늘린 만큼 제한 시간도 늘린다", () => {
+    expect(retryOptions({ ...opts, maxTokens: 8000, timeoutMs: 90_000 }, "truncated")).toMatchObject({ maxTokens: 16000, timeoutMs: 95_000 })
+    expect(retryOptions({ ...opts, maxTokens: 16000 }, "truncated")).toBeNull()
+    expect(retryOptions(opts, "timeout")).toBeNull()
+    expect(retryOptions(opts, "bad_output")).toEqual(opts)
   })
 
   it("사용자에게 보여 줄 안내 문구를 고른다", () => {

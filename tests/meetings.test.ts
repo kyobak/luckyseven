@@ -30,13 +30,20 @@ describe("parseResult: AI 회의 정리 응답 검사", () => {
         decisions: ["로그인은 카카오 OAuth만 쓴다", "사진은 가로 1080픽셀로 줄인다"],
         todos: [
           { title: "사진 압축", decision_index: 1 },
+          { title: "숫자 문자열", decision_index: "0" },
           { title: "범위 밖", decision_index: 5 },
           { title: "예전 형식", decision: "로그인은 카카오 OAuth만 쓴다" },
         ],
       },
       new Set(),
     )
-    expect(r.todos.map((t) => t.decision)).toEqual(["사진은 가로 1080픽셀로 줄인다", null, "로그인은 카카오 OAuth만 쓴다"])
+    expect(r.todos.map((t) => t.decision)).toEqual(["사진은 가로 1080픽셀로 줄인다", "로그인은 카카오 OAuth만 쓴다", null, "로그인은 카카오 OAuth만 쓴다"])
+  })
+
+  it("decision_index는 빈 결정을 거르기 전 순서로 찾아 연결이 밀리지 않는다", () => {
+    const r = parseResult({ decisions: ["", "채팅은 5초마다 불러온다"], todos: [{ title: "채팅 서버", decision_index: 1 }] }, new Set())
+    expect(r.decisions).toEqual(["채팅은 5초마다 불러온다"])
+    expect(r.todos[0].decision).toBe("채팅은 5초마다 불러온다")
   })
 
   it("형식이 틀린 마감일은 버려서 '확인 필요'로 남게 한다", () => {

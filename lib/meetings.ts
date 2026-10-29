@@ -4,7 +4,10 @@ import { query, queryOne, tx } from "./db"
 import { isIsoDate } from "./format"
 import type { MeetingSummary } from "./types"
 
-const MAX_MEETING_CHARS = 12_000
+// 올릴 수 있는 길이와 AI에 보내는 길이를 같게 둔다(뒷부분이 말없이 빠지지 않게).
+export const MAX_MEETING_CHARS = 20_000
+// 회의가 이보다 오래 '정리 중'이면 처리 중에 서버가 멈춘 것으로 보고 다시 정리할 수 있게 한다.
+export const STALE_PENDING_MINUTES = 3
 
 export type Member = { id: number; name: string; role: string }
 export type OpenDecision = { id: number; text: string; task_id: number; task_title: string }
@@ -71,13 +74,18 @@ ${clip(raw, MAX_MEETING_CHARS)}
 - 응답이 길어지지 않게 detail·done_criteria·task_description은 40자 안쪽 한 문장으로 쓰고, 결정 문장을 todos에 다시 적지 말고 decision_index로 가리켜.`
 }
 
+// decision_index(0부터, 숫자 문자열도 받음)가 가리키는 결정 문장. 범위를 벗어나면 null.
+function decisionAt(raw: (string | null)[], index: unknown): string | null {
+  const n = typeof index === "string" && index.trim() !== "" ? Number(index) : index
+  return typeof n === "number" && Number.isInteger(n) && n >= 0 ? raw[n] ?? null : null
+}
+
 // AI 응답을 검사해 쓸 수 있는 값만 남긴다. 단위 테스트에서도 쓴다.
 export function parseResult(raw: unknown, openIds: Set<number>) {
   const obj = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>
-  const decisions = asArray(obj.decisions)
-    .map((d) => asString(d))
-    .filter((d): d is string => !!d)
-    .slice(0, 30)
+  // decision_index는 AI가 보낸 원래 배열의 순서를 가리키므로, 빈 값을 거르기 전 배열로 찾는다.
+  const rawDecisions = asArray(obj.decisions).map((d) => asString(d))
+  const decisions = rawDecisions.filter((d): d is string => !!d).slice(0, 30)
   const todos: ParsedTodo[] = asArray(obj.todos)
     .map((t) => {
       const o = (t && typeof t === "object" ? t : {}) as Record<string, unknown>
@@ -91,7 +99,7 @@ export function parseResult(raw: unknown, openIds: Set<number>) {
         due_date: due && isIsoDate(due) ? due : null,
         done_criteria: asString(o.done_criteria),
         // 결정 문장을 되풀이하지 않도록 순서(decision_index)로 받는다. 예전 형식(decision 문장)도 받는다.
-        decision: typeof o.decision_index === "number" ? decisions[o.decision_index] ?? null : asString(o.decision),
+        decision: decisionAt(rawDecisions, o.decision_index) ?? asString(o.decision),
       }
     })
     .filter((t): t is ParsedTodo => !!t)
@@ -167,6 +175,7 @@ export async function processMeeting(meetingId: number, teamId: number, actorId:
   try {
     const raw = await chatJson({
       model: MODEL_FAST,
+      reasoningEffort: "low",
       system: SYSTEM_PROMPT,
       user: buildPrompt(meeting.title, meeting.meeting_date, meeting.raw_text, members, open),
       // 긴 회의는 추론에만 2,000토큰 가까이 쓰여 답이 잘렸다(2026-10-30 재현). 넉넉히 잡고, 잘리면 chatJson이 두 배로 다시 묻는다.
@@ -177,7 +186,8 @@ export async function processMeeting(meetingId: number, teamId: number, actorId:
   } catch (err) {
     const message = aiErrorMessage(err)
     await query("UPDATE meetings SET ai_status = 'failed', ai_error = $2 WHERE id = $1", [meetingId, message])
-    if (!(err instanceof AiError)) console.error("meeting AI failed", err)
+    console.error("회의 AI 정리 실패", { meetingId, kind: err instanceof AiError ? err.kind : "unknown", chars: meeting.raw_text.length })
+    if (!(err instanceof AiError)) console.error(err)
     return { ok: false, message }
   }
 

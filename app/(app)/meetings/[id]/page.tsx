@@ -5,7 +5,11 @@ import { ActionButton, Tabs } from "@/components/forms"
 import { SummaryDoc } from "@/components/SummaryDoc"
 import { requireUser } from "@/lib/auth"
 import { queryOne } from "@/lib/db"
+import { STALE_PENDING_MINUTES } from "@/lib/meetings"
 import type { MeetingSummary } from "@/lib/types"
+
+// 이 화면의 서버 동작은 AI 응답을 기다리므로, 잘려서 한 번 더 묻는 경우까지 함수 제한 시간을 넉넉히 둔다(Vercel Fluid 기본·최대 300초).
+export const maxDuration = 300
 
 export default async function MeetingPage({ params }: { params: Promise<{ id: string }> }) {
   const user = await requireUser()
@@ -20,11 +24,13 @@ export default async function MeetingPage({ params }: { params: Promise<{ id: st
     ai_error: string | null
     summary: MeetingSummary | null
     uploader: string | null
+    stale: boolean
   }>(
-    `SELECT m.id, m.title, m.meeting_date, m.raw_text, m.ai_status, m.ai_error, m.summary, u.name AS uploader
+    `SELECT m.id, m.title, m.meeting_date, m.raw_text, m.ai_status, m.ai_error, m.summary, u.name AS uploader,
+            (m.ai_status = 'pending' AND COALESCE(m.ai_started_at, m.created_at) < now() - ($3 || ' minutes')::interval) AS stale
        FROM meetings m LEFT JOIN users u ON u.id = m.uploaded_by
       WHERE m.id = $1 AND m.team_id = $2`,
-    [id, user.teamId],
+    [id, user.teamId, String(STALE_PENDING_MINUTES)],
   )
   if (!meeting) notFound()
 
@@ -63,9 +69,9 @@ export default async function MeetingPage({ params }: { params: Promise<{ id: st
         </div>
       </div>
 
-      {meeting.ai_status === "failed" ? (
+      {meeting.ai_status === "failed" || meeting.stale ? (
         <div className="card" style={{ marginBottom: 24 }}>
-          <p style={{ marginBottom: 14 }}>{meeting.ai_error ?? "AI 정리에 실패했어요."} 원문은 저장돼 있어요.</p>
+          <p style={{ marginBottom: 14 }}>{meeting.stale ? "정리하는 중에 멈춘 것 같아요." : (meeting.ai_error ?? "AI 정리에 실패했어요.")} 원문은 저장돼 있어요.</p>
           <ActionButton action={retryMeeting.bind(null, meeting.id)} label="AI 정리 다시 시도" pendingLabel="다시 정리하는 중…" variant="primary" />
         </div>
       ) : null}

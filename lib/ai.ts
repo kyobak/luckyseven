@@ -44,12 +44,15 @@ type ChatOptions = {
   // 모델이 답하기 전에 하는 추론(reasoning)도 이 한도 안에서 쓴다. 긴 입력이면 넉넉히 잡아야 답이 잘리지 않는다.
   maxTokens: number
   timeoutMs?: number
+  // Gateway의 reasoning 확장 필드. 정리처럼 형식이 정해진 일은 "low"로 추론을 줄여 한도와 시간을 아낀다.
+  reasoningEffort?: "low" | "medium" | "high"
 }
 
 // 응답이 한도에 걸려 잘렸을 때 한 번만 늘려 다시 묻는 상한.
 const MAX_TOKENS_CEILING = 16_000
 
 type GatewayReply = {
+  id?: string
   choices?: { finish_reason?: string; message?: { content?: unknown } }[]
   usage?: { prompt_tokens?: number; completion_tokens?: number; completion_tokens_details?: { reasoning_tokens?: number } }
 }
@@ -65,18 +68,30 @@ function contentText(content: unknown): string {
   return ""
 }
 
-async function callOnce({ model, system, user, maxTokens, timeoutMs = 60_000 }: ChatOptions): Promise<string> {
+function isAbort(err: unknown) {
+  const name = (err as Error)?.name
+  return name === "TimeoutError" || name === "AbortError"
+}
+
+async function callOnce({ model, system, user, maxTokens, timeoutMs = 60_000, reasoningEffort }: ChatOptions): Promise<string> {
   const key = process.env.AI_GATEWAY_API_KEY
   if (!key) throw new AiError("no_key", "AI_GATEWAY_API_KEY missing")
+  const started = Date.now()
+  // 실패하면 Vercel 로그에서 원인을 바로 볼 수 있게 상태·토큰 수만 남긴다(회의 내용·키는 남기지 않는다).
+  const fail = (kind: AiErrorKind, extra: Record<string, unknown> = {}) => {
+    console.error("AI 호출 실패", { kind, model, maxTokens, reasoningEffort, ms: Date.now() - started, ...extra })
+    return new AiError(kind, `AI ${kind}`)
+  }
   let res: Response
   try {
     res = await fetch(GATEWAY_URL, {
       method: "POST",
       headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+      // temperature는 넣지 않는다. Claude Haiku 5.5는 기본값 말고는 받지 않는다.
       body: JSON.stringify({
         model,
         max_tokens: maxTokens,
-        temperature: 0,
+        ...(reasoningEffort ? { reasoning: { effort: reasoningEffort } } : {}),
         messages: [
           { role: "system", content: system },
           { role: "user", content: user },
@@ -86,28 +101,29 @@ async function callOnce({ model, system, user, maxTokens, timeoutMs = 60_000 }: 
       cache: "no-store",
     })
   } catch (err) {
-    const name = (err as Error)?.name
-    if (name === "TimeoutError" || name === "AbortError") throw new AiError("timeout", "AI timeout")
-    throw new AiError("failed", "AI network error")
+    throw fail(isAbort(err) ? "timeout" : "failed")
   }
-  if (res.status === 401 || res.status === 403) throw new AiError("denied", `AI ${res.status}`)
-  if (res.status === 402 || res.status === 429) throw new AiError("budget", `AI ${res.status}`)
-  if (!res.ok) throw new AiError("failed", `AI ${res.status}`)
-  const data = (await res.json().catch(() => null)) as GatewayReply | null
+  if (res.status === 401 || res.status === 403) throw fail("denied", { status: res.status })
+  if (res.status === 402 || res.status === 429) throw fail("budget", { status: res.status })
+  if (!res.ok) throw fail("failed", { status: res.status })
+  let data: GatewayReply | null
+  try {
+    data = (await res.json()) as GatewayReply
+  } catch (err) {
+    // 본문을 읽는 중에 제한 시간이 지나도 '응답을 읽지 못했어요'가 아니라 '너무 늦어요'로 알린다.
+    throw fail(isAbort(err) ? "timeout" : "bad_output", { status: res.status })
+  }
   const choice = data?.choices?.[0]
   const text = contentText(choice?.message?.content)
-  if (choice?.finish_reason === "length") {
-    // 배포 로그에서 원인을 바로 볼 수 있게 잘린 사실과 토큰 수만 남긴다(회의 내용은 남기지 않는다).
-    console.warn("AI 응답이 max_tokens에서 잘림", {
-      model,
-      maxTokens,
-      completion: data?.usage?.completion_tokens,
-      reasoning: data?.usage?.completion_tokens_details?.reasoning_tokens,
-      chars: text.length,
-    })
-    throw new AiError("truncated", "AI output hit max_tokens")
+  const meta = {
+    id: data?.id,
+    finish: choice?.finish_reason,
+    completion: data?.usage?.completion_tokens,
+    reasoning: data?.usage?.completion_tokens_details?.reasoning_tokens,
+    chars: text.length,
   }
-  if (!text.trim()) throw new AiError("bad_output", "AI empty")
+  if (choice?.finish_reason === "length") throw fail("truncated", meta)
+  if (!text.trim()) throw fail("bad_output", meta)
   return text
 }
 
@@ -125,24 +141,31 @@ function parseJson(text: string): unknown {
         /* 아래에서 실패로 처리 */
       }
     }
+    console.error("AI 응답이 JSON이 아님", { chars: text.length })
     throw new AiError("bad_output", "AI returned non-JSON")
   }
 }
 
+// 잘린 응답을 다시 물을 때는 한도를 두 배로 늘리고, 그만큼 오래 걸리니 제한 시간도 늘린다(초당 약 200토큰 기준).
+export function retryOptions(opts: ChatOptions, kind: AiErrorKind): ChatOptions | null {
+  if (kind === "truncated") {
+    if (opts.maxTokens >= MAX_TOKENS_CEILING) return null
+    const maxTokens = Math.min(opts.maxTokens * 2, MAX_TOKENS_CEILING)
+    return { ...opts, maxTokens, timeoutMs: Math.max(opts.timeoutMs ?? 60_000, (maxTokens / 200) * 1000 + 15_000) }
+  }
+  if (kind === "failed" || kind === "bad_output") return opts
+  return null
+}
+
 // JSON 하나를 돌려받는 호출. 다시 묻는 건 한 번뿐이다(예산을 아끼려고 그 이상은 하지 않는다).
-// 한도에 걸려 잘렸으면 같은 요청을 되풀이해도 또 잘리므로, 한도를 두 배로 늘려 묻는다.
 export async function chatJson(opts: ChatOptions): Promise<unknown> {
   try {
     return parseJson(await callOnce(opts))
   } catch (err) {
     if (!(err instanceof AiError)) throw err
-    if (err.kind === "truncated" && opts.maxTokens < MAX_TOKENS_CEILING) {
-      return parseJson(await callOnce({ ...opts, maxTokens: Math.min(opts.maxTokens * 2, MAX_TOKENS_CEILING) }))
-    }
-    if (err.kind === "failed" || err.kind === "bad_output") {
-      return parseJson(await callOnce(opts))
-    }
-    throw err
+    const next = retryOptions(opts, err.kind)
+    if (!next) throw err
+    return parseJson(await callOnce(next))
   }
 }
 
