@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { AiError, aiErrorMessage, chatJson, retryOptions } from "@/lib/ai"
+import { AiError, aiErrorMessage, chatJson, parseJson, retryOptions } from "@/lib/ai"
 
 const opts = { model: "anthropic/claude-haiku-5.5", system: "s", user: "u", maxTokens: 10 }
 
@@ -100,5 +100,20 @@ describe("chatJson: AI Gateway 응답 처리", () => {
   it("사용자에게 보여 줄 안내 문구를 고른다", () => {
     expect(aiErrorMessage(new AiError("no_key", ""))).toContain("AI_GATEWAY_API_KEY")
     expect(aiErrorMessage(new Error("x"))).toContain("다시 시도")
+  })
+})
+
+describe("parseJson: 조금 깨진 AI 응답도 읽는다", () => {
+  it("문자열 안의 큰따옴표와 줄바꿈을 고쳐 읽는다", () => {
+    const text = '{"verdict": "일부 충족", "reasons": ["PR 설명에 "신고 버튼 숨김"만 있고\n완료 조건의 등록 차단은 없다", "둘째"]}'
+    expect(parseJson(text)).toEqual({ verdict: "일부 충족", reasons: ['PR 설명에 "신고 버튼 숨김"만 있고\n완료 조건의 등록 차단은 없다', "둘째"] })
+  })
+
+  it("앞뒤 설명과 코드 블록은 걷어 내고, 정상 JSON은 그대로 읽는다", () => {
+    expect(parseJson('결과입니다.\n```json\n{"a": "b: c", "n": 1}\n```')).toEqual({ a: "b: c", n: 1 })
+  })
+
+  it("고칠 수 없으면 bad_output으로 실패한다", () => {
+    expect(() => parseJson("판정: 충족")).toThrow(AiError)
   })
 })

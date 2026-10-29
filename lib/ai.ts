@@ -127,23 +127,49 @@ async function callOnce({ model, system, user, maxTokens, timeoutMs = 60_000, re
   return text
 }
 
-function parseJson(text: string): unknown {
-  const cleaned = text.replace(/```(?:json)?/gi, "").trim()
-  try {
-    return JSON.parse(cleaned)
-  } catch {
-    const start = cleaned.indexOf("{")
-    const end = cleaned.lastIndexOf("}")
-    if (start >= 0 && end > start) {
-      try {
-        return JSON.parse(cleaned.slice(start, end + 1))
-      } catch {
-        /* 아래에서 실패로 처리 */
-      }
+// 모델이 문자열 안에 큰따옴표나 줄바꿈을 그대로 넣으면 JSON이 깨진다(2026-10-30 CI 검수에서 재현).
+// 문자열 안의 따옴표는 뒤에 , } ] : 가 오지 않으면 문자열 끝이 아닌 글자로 보고 이스케이프하고, 줄바꿈도 이스케이프한다.
+export function repairJson(text: string): string {
+  let out = ""
+  let inString = false
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i]
+    if (!inString) {
+      if (ch === '"') inString = true
+      out += ch
+      continue
     }
-    console.error("AI 응답이 JSON이 아님", { chars: text.length })
-    throw new AiError("bad_output", "AI returned non-JSON")
+    if (ch === "\\") {
+      out += ch + (text[i + 1] ?? "")
+      i++
+    } else if (ch === '"') {
+      const rest = text.slice(i + 1).trimStart()
+      if (rest === "" || /^[,}\]:]/.test(rest)) {
+        inString = false
+        out += ch
+      } else out += '\\"'
+    } else if (ch === "\n") out += "\\n"
+    else if (ch === "\r") out += "\\r"
+    else if (ch === "\t") out += "\\t"
+    else out += ch
   }
+  return out
+}
+
+export function parseJson(text: string): unknown {
+  const cleaned = text.replace(/```(?:json)?/gi, "").trim()
+  const start = cleaned.indexOf("{")
+  const end = cleaned.lastIndexOf("}")
+  const body = start >= 0 && end > start ? cleaned.slice(start, end + 1) : cleaned
+  for (const candidate of [cleaned, body, repairJson(body)]) {
+    try {
+      return JSON.parse(candidate)
+    } catch {
+      /* 다음 방법으로 */
+    }
+  }
+  console.error("AI 응답이 JSON이 아님", { chars: text.length })
+  throw new AiError("bad_output", "AI returned non-JSON")
 }
 
 // 잘린 응답을 다시 물을 때는 한도를 두 배로 늘리고, 그만큼 오래 걸리니 제한 시간도 늘린다(초당 약 200토큰 기준).
