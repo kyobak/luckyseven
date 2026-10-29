@@ -10,7 +10,7 @@ async function logIn(page: Page, email: string, password: string) {
   await expect(page.getByRole("button", { name: "로그아웃" })).toBeVisible()
 }
 
-test("S2 팀원이 회의에서 정해진 내 담당을 '내 업무'에서 확인하고 수락해 업무를 시작한다", async ({ page }) => {
+test("S2 팀원이 회의 결정에서 나온 내 담당을 '내 업무'에서 그 결정과 함께 확인하고 수락해 업무를 시작한다", async ({ page }) => {
   await logIn(page, E2E_USER_EMAIL, E2E_USER_PASSWORD)
 
   // 1. 상단 메뉴에서 '내 업무'를 누른다
@@ -19,8 +19,9 @@ test("S2 팀원이 회의에서 정해진 내 담당을 '내 업무'에서 확�
   const task = page.getByRole("listitem").filter({ hasText: "거래 후기 작성 화면 구현" })
   await task.getByRole("button", { name: "수락" }).click()
 
-  // expected: 담당자 '이팀원', 마감일 '2026-11-14', 상태 '진행 중'
-  await expect(task).toContainText("이팀원")
-  await expect(task).toContainText("2026-11-14")
+  // expected: 회의 결정·담당·마감이 함께 보이고, 수락한 뒤 상태가 '진행 중'으로 바뀐다
+  await expect(task).toContainText("거래 후기 작성 화면은 이팀원이 11월 14일까지 만든다")
+  await expect(task).toContainText("담당 이팀원")
+  await expect(task).toContainText("마감 2026-11-14")
   await expect(task).toContainText("진행 중")
 })

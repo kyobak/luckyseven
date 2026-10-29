@@ -23,6 +23,7 @@ test("S3 팀원이 수락한 내 태스크를 이슈로 만들어 이슈 등록 
   // expected: '이슈 생성됨', 담당자 '이팀원', '깃허브 미연결'이 표시된다
   const issue = page.getByRole("region", { name: "이슈" })
   await expect(issue).toContainText("이슈 생성됨")
-  await expect(issue).toContainText("이팀원")
+  await expect(issue).toContainText("담당 이팀원")
   await expect(issue).toContainText("깃허브 미연결")
+  await expect(page.getByRole("region", { name: "변경 기록" })).toContainText("담당자 이팀원에게 지정했어요")
 })

@@ -71,7 +71,10 @@ describe("docs/problem.yaml", () => {
   it("기능마다 id·name·input·output·done이 있고 번호가 겹치지 않는다", () => {
     const features = doc.features as Record<string, unknown>[]
     for (const f of features) for (const key of ["id", "name", "input", "output", "done"]) expect(f[key], `${f.id}.${key}`).toBeTruthy()
-    const ids = features.map((f) => f.id)
+    const ids = features.map((f) => f.id as string)
     expect(new Set(ids).size).toBe(ids.length)
+    // 기능 번호는 F1, F2…처럼 쓴다(F0은 제출 점검에서 읽히지 않을 수 있다). 최대 25개.
+    for (const id of ids) expect(id).toMatch(/^F[1-9]\d*$/)
+    expect(ids.length).toBeLessThanOrEqual(25)
   })
 })

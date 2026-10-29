@@ -137,7 +137,7 @@ ${wrapUserText("pr_description", clip(prBody, MAX_PR_CHARS))}
   })
 }
 
-// F9: 팀원이 결정 변경을 제안하면 연결된 태스크의 수정안을 만든다. 승인 전에는 태스크를 바꾸지 않는다.
+// F7: 팀원이 결정 변경을 제안하면 연결된 태스크의 수정안을 만든다. 승인 전에는 태스크를 바꾸지 않는다.
 export async function draftChange(task: TaskRow, oldDecision: string, newDecision: string) {
   const raw = await chatJson({
     model: MODEL_FAST,

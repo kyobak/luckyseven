@@ -44,7 +44,7 @@ export async function createGithubIssue(input: { title: string; body: string; as
   return data.html_url
 }
 
-// F9: 결정 변경이 승인되면 이미 만든 깃허브 이슈의 제목·내용도 맞춰 고친다.
+// F7: 결정 변경이 승인되면 이미 만든 깃허브 이슈의 제목·내용도 맞춰 고친다.
 export async function updateGithubIssue(issueUrl: string, input: { title: string; body: string }) {
   const number = issueUrl.match(/\/issues\/(\d+)$/)?.[1]
   if (!number) throw new Error("issue number not found")

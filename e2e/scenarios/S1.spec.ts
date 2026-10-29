@@ -15,7 +15,7 @@ async function logIn(page: Page, email: string, password: string) {
 
 const meeting2 = fs.readFileSync(path.join(__dirname, "../fixtures/meeting-2.txt"), "utf-8")
 
-test("S1 팀원이 회의 대화를 올려 모두가 같은 형식으로 읽는 정리된 문서를 만든다", async ({ page }) => {
+test("S1 팀원이 회의 대화를 올려 모두가 같은 형식으로 읽는 정리된 문서를 만들고, 문서의 할 일이 태스크로 이어진 것을 확인한다", async ({ page }) => {
   await logIn(page, E2E_USER_EMAIL, E2E_USER_PASSWORD)
 
   // 1. 상단 메뉴에서 '회의'를 누른다
@@ -34,10 +34,15 @@ test("S1 팀원이 회의 대화를 올려 모두가 같은 형식으로 읽는 
   await meetingLink.click()
   // 7. '정리된 문서' 탭을 누른다
   await page.getByRole("tab", { name: "정리된 문서" }).click()
-
-  // expected: 네 항목이 보이고, '할 일'에 신고 카테고리 관련 업무가 들어 있다 (AI 정리는 5단계에서 이미 끝남)
+  // (AI 정리는 5단계에서 이미 끝나 네 항목이 바로 보인다)
   for (const name of ["결정사항", "할 일", "미정 사항", "용어 풀이"]) {
     await expect(page.getByRole("heading", { name, exact: true })).toBeVisible()
   }
-  await expect(page.getByRole("region", { name: "할 일" })).toContainText("신고 카테고리")
+  const todos = page.getByRole("region", { name: "할 일" })
+  await expect(todos).toContainText("신고 카테고리")
+  // 8. '할 일'에서 '신고 카테고리'가 들어간 할 일을 연다
+  await todos.getByRole("link", { name: /신고 카테고리/ }).first().click()
+
+  // expected: 그 할 일이 태스크로 이어져 '변경 기록'에 '2차 기능 회의'에서 만들어졌다는 기록이 남아 있다
+  await expect(page.getByRole("region", { name: "변경 기록" })).toContainText("'2차 기능 회의'에서 만들어졌어요")
 })

@@ -14,7 +14,7 @@ async function logIn(page: Page, email: string, password: string) {
 
 const meeting3 = fs.readFileSync(path.join(__dirname, "../fixtures/meeting-3.txt"), "utf-8")
 
-test("S5 팀원이 결정이 바뀐 회의를 올리면 연결된 태스크에 '결정 변경됨'이 뜨고, 팀장이 변경을 승인한다", async ({ page, browser }) => {
+test("S5 팀원이 결정이 바뀐 회의를 올리면 연결된 태스크에 '결정 변경됨'이 떠 이전 결정으로 작업하는 일을 막고, 팀장이 변경을 승인한다", async ({ page, browser }) => {
   await logIn(page, E2E_USER_EMAIL, E2E_USER_PASSWORD)
 
   // 1. 상단 메뉴에서 '회의'를 누른다
@@ -42,6 +42,8 @@ test("S5 팀원이 결정이 바뀐 회의를 올리면 연결된 태스크에 '
   const change = leader.getByRole("region", { name: "결정 변경" })
   await expect(change).toContainText("이메일")
   await expect(change).toContainText("카카오")
+  // (승인 전에는 태스크의 회의 결정이 그대로다)
+  await expect(leader.getByRole("region", { name: "태스크 내용" })).toContainText("로그인은 이메일 로그인으로 구현한다")
   await change.getByRole("button", { name: "변경 승인" }).click()
 
   // expected: 태스크 내용에 카카오 OAuth가 반영되고, 변경 기록에 승인 기록과 이전 결정·새 결정이 남는다

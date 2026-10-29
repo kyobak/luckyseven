@@ -148,7 +148,7 @@ async function pushToGithub(issueId: number, taskId: number, teamId: number) {
   })
 }
 
-// F9: 결정 변경을 승인했는데 깃허브 이슈를 고치지 못했을 때, 이슈 내용을 지금 태스크에 다시 맞춘다.
+// F7: 결정 변경을 승인했는데 깃허브 이슈를 고치지 못했을 때, 이슈 내용을 지금 태스크에 다시 맞춘다.
 export async function resyncGithub(taskId: number, _prev: ActionResult | null): Promise<ActionResult> {
   const user = await requireUser()
   const task = await loadTask(user.teamId, taskId)
@@ -258,7 +258,7 @@ export async function confirmReview(taskId: number, _prev: ActionResult | null):
   return done("완료로 바꿨어요.")
 }
 
-// F9: 팀원 누구나 결정 변경을 제안할 수 있고, AI가 태스크 수정안을 만든다.
+// F7: 팀원 누구나 결정 변경을 제안할 수 있고, AI가 태스크 수정안을 만든다.
 export async function proposeChange(taskId: number, _prev: ActionResult | null, form: FormData): Promise<ActionResult> {
   const user = await requireUser()
   const task = await loadTask(user.teamId, taskId)
@@ -299,7 +299,7 @@ export async function proposeChange(taskId: number, _prev: ActionResult | null, 
   return done(`결정 변경을 제안했어요. 팀장이 승인하면 반영돼요.${note}`)
 }
 
-// F9: 팀장이 승인해야 태스크 내용이 바뀌고, 이전·새 결정은 변경 기록에 남는다.
+// F7: 팀장이 승인해야 태스크 내용이 바뀌고, 이전·새 결정은 변경 기록에 남는다.
 export async function approveChange(taskId: number, proposalId: number, _prev: ActionResult | null): Promise<ActionResult> {
   const user = await requireUser()
   const task = await loadTask(user.teamId, taskId)

@@ -51,5 +51,6 @@ test("S4 팀원이 PR을 연결해 회의 결정과 대조한 검수를 받고, 
   await expect(review).toContainText("본인인증을 마치지 않은 계정은 신고를 등록할 수 없다")
   await expect(review.getByTestId("ai-verdict")).toHaveText(VERDICT)
   await expect(review.getByTestId("ai-reasons").getByRole("listitem").first()).toBeVisible()
+  await expect(review).toContainText("최종 확인 김팀장")
   await leaderContext.close()
 })

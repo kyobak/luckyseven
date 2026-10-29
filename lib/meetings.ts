@@ -226,7 +226,7 @@ export async function processMeeting(meetingId: number, teamId: number, actorId:
         changes: [],
       }
 
-      // 바뀐 결정: 승인 전까지 태스크는 그대로 두고 수정안만 만든다(F9).
+      // 바뀐 결정: 승인 전까지 태스크는 그대로 두고 수정안만 만든다(F7).
       // AI를 기다리는 사이 태스크가 끝났거나 결정이 바뀌었을 수 있어, 대상 태스크를 번호 순서로 한 번에 잠그고 다시 본다
       // (순서를 정해 잠가야 회의 둘이 동시에 저장돼도 서로 기다리다 멈추지 않는다).
       const changedIds = new Set(parsed.changes.map((c) => c.decision_id))

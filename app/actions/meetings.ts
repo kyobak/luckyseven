@@ -10,7 +10,7 @@ import type { ActionResult } from "@/lib/types"
 
 const MAX_TEXT = MAX_MEETING_CHARS
 
-// F1: 회의를 저장하고 바로 AI 정리(F2·F3)와 결정 변경 확인(F9)까지 끝낸 뒤 응답한다.
+// F1: 회의를 저장하고 바로 AI 정리(F2·F3)와 결정 변경 확인(F7)까지 끝낸 뒤 응답한다.
 export async function createMeeting(_prev: ActionResult | null, form: FormData): Promise<ActionResult> {
   const user = await requireUser()
   const title = formString(form, "title")

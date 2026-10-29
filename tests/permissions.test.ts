@@ -51,7 +51,7 @@ describe("F6 수행 검수: 요청은 담당 팀원(또는 팀장), 최종 확�
 
 })
 
-describe("F9 결정 변경: 제안은 팀장·팀원, 승인은 팀장", () => {
+describe("F7 결정 변경: 제안은 팀장·팀원, 승인은 팀장", () => {
   it("끝나지 않은 태스크는 팀 누구나 변경을 제안한다", () => {
     for (const who of [leader, assignee, other]) expect(canProposeChange(who, task("in_progress"))).toBe(true)
     expect(canProposeChange(leader, task("done"))).toBe(false)

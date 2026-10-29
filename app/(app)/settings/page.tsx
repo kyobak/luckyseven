@@ -42,7 +42,7 @@ export default async function SettingsPage() {
           </p>
           <GithubLoginForm current={githubLogin} />
         </section>
-        {/* F0: 팀원은 회원가입할 때 이 코드로 팀에 들어온다. */}
+        {/* F8: 팀원은 회원가입할 때 이 코드로 팀에 들어온다. */}
         <section className="card" aria-labelledby="me-invite">
           <h2 id="me-invite">팀원 초대</h2>
           <p className="muted" style={{ marginBottom: 12 }}>
