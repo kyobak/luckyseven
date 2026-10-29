@@ -43,6 +43,16 @@ test("S1 팀원이 회의 대화를 올려 모두가 같은 형식으로 읽는 
   // 8. '할 일'에서 '신고 카테고리'가 들어간 할 일을 연다
   await todos.getByRole("link", { name: /신고 카테고리/ }).first().click()
 
-  // expected: 그 할 일이 태스크로 이어져 '변경 기록'에 '2차 기능 회의'에서 만들어졌다는 기록이 남아 있다
+  // (그 할 일이 태스크로 이어져 '변경 기록'에 '2차 기능 회의'에서 만들어졌다는 기록이 남아 있다)
   await expect(page.getByRole("region", { name: "변경 기록" })).toContainText("'2차 기능 회의'에서 만들어졌어요")
+  // 9. 상단 메뉴에서 '회의'를 누른다
+  await page.getByRole("navigation").getByRole("link", { name: "회의", exact: true }).click()
+  // 10. '팀 전체 문서'를 누른다
+  await page.getByRole("link", { name: "팀 전체 문서" }).click()
+
+  // expected: '팀 전체 문서'에도 같은 네 항목이 보이고, '할 일'에 그 '신고 카테고리' 할 일이 보인다
+  for (const name of ["결정사항", "할 일", "미정 사항", "용어 풀이"]) {
+    await expect(page.getByRole("heading", { name, exact: true })).toBeVisible()
+  }
+  await expect(page.getByRole("region", { name: "할 일" })).toContainText("신고 카테고리")
 })
