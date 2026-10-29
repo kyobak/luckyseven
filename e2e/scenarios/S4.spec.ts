@@ -1,7 +1,7 @@
 import fs from "node:fs"
 import path from "node:path"
 import { expect, test, type Page } from "@playwright/test"
-import { E2E_MEMBER_EMAIL, E2E_MEMBER_PASSWORD, E2E_USER_EMAIL, E2E_USER_PASSWORD } from "../env"
+import { E2E_LEADER_EMAIL, E2E_LEADER_PASSWORD, E2E_USER_EMAIL, E2E_USER_PASSWORD } from "../env"
 
 async function logIn(page: Page, email: string, password: string) {
   await page.goto("/")
@@ -15,7 +15,7 @@ async function logIn(page: Page, email: string, password: string) {
 const prDescription = fs.readFileSync(path.join(__dirname, "../fixtures/pr-12.txt"), "utf-8")
 
 test("S4 팀원이 PR을 연결해 회의 결정과 대조한 검수를 받고, 근거를 본 팀장이 최종 확인한다", async ({ page, browser }) => {
-  await logIn(page, E2E_MEMBER_EMAIL, E2E_MEMBER_PASSWORD)
+  await logIn(page, E2E_USER_EMAIL, E2E_USER_PASSWORD)
 
   // 1. 상단 메뉴에서 '내 업무'를 누른다
   await page.getByRole("navigation").getByRole("link", { name: "내 업무" }).click()
@@ -34,7 +34,7 @@ test("S4 팀원이 PR을 연결해 회의 결정과 대조한 검수를 받고, 
   // 7. 팀장 계정으로 상단 메뉴에서 '검수 대기'를 누른다 (팀장 창은 새로 열고 팀원 창은 유지)
   const leaderContext = await browser.newContext()
   const leader = await leaderContext.newPage()
-  await logIn(leader, E2E_USER_EMAIL, E2E_USER_PASSWORD)
+  await logIn(leader, E2E_LEADER_EMAIL, E2E_LEADER_PASSWORD)
   await leader.getByRole("navigation").getByRole("link", { name: "검수 대기" }).click()
   // 8. '본인인증 구현'을 열고 회의 결정·완료 조건·판정·근거를 확인한 뒤 '최종 확인' 버튼을 누른다
   await leader.getByRole("link", { name: "본인인증 구현" }).click()

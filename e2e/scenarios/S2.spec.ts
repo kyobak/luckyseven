@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test"
-import { E2E_MEMBER_EMAIL, E2E_MEMBER_PASSWORD } from "../env"
+import { E2E_USER_EMAIL, E2E_USER_PASSWORD } from "../env"
 
 async function logIn(page: Page, email: string, password: string) {
   await page.goto("/")
@@ -11,7 +11,7 @@ async function logIn(page: Page, email: string, password: string) {
 }
 
 test("S2 팀원이 회의에서 정해진 내 담당을 '내 업무'에서 확인하고 수락해 업무를 시작한다", async ({ page }) => {
-  await logIn(page, E2E_MEMBER_EMAIL, E2E_MEMBER_PASSWORD)
+  await logIn(page, E2E_USER_EMAIL, E2E_USER_PASSWORD)
 
   // 1. 상단 메뉴에서 '내 업무'를 누른다
   await page.getByRole("navigation").getByRole("link", { name: "내 업무" }).click()

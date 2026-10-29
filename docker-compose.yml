@@ -13,12 +13,14 @@ services:
     environment:
       RELEASE_ID: ${RELEASE_ID:-dev}
       DATABASE_URL: postgres://app:app@db:5432/app
-      # 팀장 시드 계정. 주최 측 실행은 이 값을 E2E_USER_EMAIL·E2E_USER_PASSWORD로 넘긴다.
-      SEED_USER_EMAIL: leader@example.com
+      # 로그인 시드 계정. 이메일·비밀번호로 바로 로그인된다(이메일 인증 없음).
+      # 역할 '팀원'(docs/scenarios.yaml의 account: 팀원). 모든 흐름이 이 계정으로 로그인하고,
+      # 주최 측 실행은 이 값을 E2E_USER_EMAIL·E2E_USER_PASSWORD로 넘긴다.
+      SEED_USER_EMAIL: member@example.com
       SEED_USER_PASSWORD: loopthon-2026
-      # 팀원 시드 계정. e2e/env.ts의 E2E_MEMBER_* 기본값과 같은 값이어야 한다.
-      SEED_MEMBER_EMAIL: member@example.com
-      SEED_MEMBER_PASSWORD: loopthon-2026
+      # 역할 '팀장'. S4·S5의 두 번째 창이 로그인한다. e2e/env.ts의 E2E_LEADER_* 기본값과 같은 값이어야 한다.
+      SEED_LEADER_EMAIL: leader@example.com
+      SEED_LEADER_PASSWORD: loopthon-2026
       # 주최 측 실행이 AI 키를 넣는다. 비어 있어도 앱은 뜨고 AI 기능만 이유를 보여 준다.
       AI_GATEWAY_API_KEY: ${AI_GATEWAY_API_KEY:-}
     depends_on:
