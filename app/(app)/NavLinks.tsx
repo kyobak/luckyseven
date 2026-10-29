@@ -8,7 +8,6 @@ const LINKS = [
   { href: "/tasks", label: "태스크 보드" },
   { href: "/my", label: "내 업무" },
   { href: "/reviews", label: "검수 대기" },
-  { href: "/progress", label: "진척도" },
 ]
 
 export function NavLinks() {

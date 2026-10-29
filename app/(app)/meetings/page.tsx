@@ -1,10 +1,7 @@
 import Link from "next/link"
-import { prepareNextMeeting } from "@/app/actions/meetings"
-import { ActionButton } from "@/components/forms"
 import { requireUser } from "@/lib/auth"
-import { query, queryOne } from "@/lib/db"
-import { formatDateTime, todayInSeoul } from "@/lib/format"
-import type { PrepContent } from "@/lib/tasks"
+import { query } from "@/lib/db"
+import { todayInSeoul } from "@/lib/format"
 import type { MeetingSummary } from "@/lib/types"
 import { MeetingUpload } from "./MeetingUpload"
 
@@ -25,12 +22,6 @@ export default async function MeetingsPage() {
       WHERE m.team_id = $1 ORDER BY m.meeting_date DESC, m.id DESC`,
     [user.teamId],
   )
-  const prep = await queryOne<{ content: PrepContent; ai_used: boolean; created_at: string; author: string | null }>(
-    `SELECT p.content, p.ai_used, p.created_at, u.name AS author
-       FROM meeting_preps p LEFT JOIN users u ON u.id = p.created_by
-      WHERE p.team_id = $1 ORDER BY p.id DESC LIMIT 1`,
-    [user.teamId],
-  )
 
   return (
     <>
@@ -43,25 +34,10 @@ export default async function MeetingsPage() {
       </div>
 
       <MeetingUpload today={todayInSeoul()}>
-        <ActionButton action={prepareNextMeeting} label="다음 회의 준비" pendingLabel="요약하는 중…" variant="tint" />
         <Link href="/meetings/team" className="btn btn-outline">
           팀 전체 문서
         </Link>
       </MeetingUpload>
-
-      {prep ? (
-        <section className="card" aria-labelledby="prep-title" style={{ marginTop: 24 }}>
-          <h2 id="prep-title">다음 회의 준비</h2>
-          <p className="muted small" style={{ marginBottom: 16 }}>
-            {formatDateTime(prep.created_at)} · {prep.author ?? "팀원"} · {prep.ai_used ? "AI 요약" : "AI 없이 미완료 태스크만 모았어요"}
-          </p>
-          <div className="grid-3">
-            <PrepList title="지난 결정" items={prep.content.decisions} />
-            <PrepList title="진행 중·미완료 태스크" items={prep.content.tasks} />
-            <PrepList title="미정 사항" items={prep.content.open_questions} />
-          </div>
-        </section>
-      ) : null}
 
       <h2 className="section-title" style={{ marginTop: 40 }}>
         회의 목록
@@ -96,22 +72,5 @@ export default async function MeetingsPage() {
         </div>
       )}
     </>
-  )
-}
-
-function PrepList({ title, items }: { title: string; items: string[] }) {
-  return (
-    <div>
-      <p className="eyebrow">{title}</p>
-      {items.length ? (
-        <ul className="bullets" style={{ fontSize: 15 }}>
-          {items.map((i, n) => (
-            <li key={n}>{i}</li>
-          ))}
-        </ul>
-      ) : (
-        <p className="empty-inline">없어요.</p>
-      )}
-    </div>
   )
 }

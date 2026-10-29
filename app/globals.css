@@ -777,48 +777,6 @@ main {
   color: var(--ink-secondary);
 }
 
-/* ─── 진척도 ─── */
-.table {
-  width: 100%;
-  border-collapse: separate;
-  border-spacing: 0;
-  background: var(--surface);
-  border-radius: 12px;
-  overflow: hidden;
-  box-shadow: var(--shadow-soft);
-  border: 1px solid var(--line);
-}
-
-.table th {
-  text-align: left;
-  font-size: 13px;
-  font-weight: 500;
-  letter-spacing: 0.28px;
-  color: var(--ink-secondary);
-  padding: 14px 16px;
-  border-bottom: 1px solid var(--rule);
-}
-
-.table td {
-  padding: 14px 16px;
-  border-bottom: 1px solid var(--rule);
-  vertical-align: top;
-}
-
-.table tr:last-child th,
-.table tr:last-child td {
-  border-bottom: none;
-}
-
-.table tbody th {
-  vertical-align: top;
-}
-
-.stat {
-  font-size: 22px;
-  font-weight: 700;
-}
-
 /* ─── 첫 화면 ─── */
 .landing {
   background: var(--night);

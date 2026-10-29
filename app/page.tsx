@@ -8,7 +8,6 @@ const CYCLE = [
   { step: "04", title: "태스크 할당", body: "회의에서 정한 담당은 그대로, 정하지 않은 일만 근거와 함께 담당을 제안해요.", own: true },
   { step: "05", title: "이슈로 수행", body: "확정된 태스크를 이슈로 만들어 담당 팀원에게 지정해요.", own: false },
   { step: "06", title: "결정과 대조한 검수", body: "PR을 회의 결정·완료 조건과 대조해 판정과 근거를 보여 주고, 사람이 최종 확인해요.", own: true },
-  { step: "07", title: "다음 회의 준비", body: "지난 결정, 남은 일, 미정 사항을 묶어 다음 회의를 시작해요.", own: false },
   { step: "+", title: "결정이 바뀌면", body: "새 회의에서 바뀐 결정을 찾아 연결된 태스크에 '결정 변경됨'과 수정안을 띄워요.", own: true },
 ]
 
@@ -51,7 +50,7 @@ export default function LandingPage() {
           <section id="how" className="dark-section container" aria-labelledby="how-title">
             <h2 id="how-title">회의 한 번으로 끝나지 않는 에이전트</h2>
             <p className="lead">
-              회의 → 정리 → 할당 → 수행 → 검수 → 다음 회의 준비를 반복하며 팀 메모리를 쌓아요. 할당과 검수는 Workflower가 직접 하고, 확정은 언제나 사람이
+              회의 → 정리 → 할당 → 수행 → 검수를 반복하며 팀 메모리를 쌓아요. 할당과 검수는 Workflower가 직접 하고, 확정은 언제나 사람이
               해요.
             </p>
             <ol className="cycle">

@@ -114,15 +114,6 @@ CREATE TABLE IF NOT EXISTS task_events (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
-CREATE TABLE IF NOT EXISTS meeting_preps (
-  id SERIAL PRIMARY KEY,
-  team_id INT NOT NULL REFERENCES teams(id) ON DELETE CASCADE,
-  content JSONB NOT NULL,
-  ai_used BOOLEAN NOT NULL,
-  created_by INT REFERENCES users(id) ON DELETE SET NULL,
-  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
-);
-
 CREATE INDEX IF NOT EXISTS tasks_team_status_idx ON tasks (team_id, status);
 CREATE INDEX IF NOT EXISTS tasks_assignee_idx ON tasks (assignee_id);
 CREATE INDEX IF NOT EXISTS meetings_team_idx ON meetings (team_id, created_at DESC);

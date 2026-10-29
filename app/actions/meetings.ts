@@ -5,7 +5,6 @@ import { requireUser } from "@/lib/auth"
 import { query, queryOne } from "@/lib/db"
 import { formString, isIsoDate, todayInSeoul } from "@/lib/format"
 import { processMeeting } from "@/lib/meetings"
-import { buildMeetingPrep } from "@/lib/tasks"
 import type { ActionResult } from "@/lib/types"
 
 const MAX_TEXT = 20_000
@@ -49,18 +48,4 @@ export async function retryMeeting(meetingId: number, _prev: ActionResult | null
   const result = await processMeeting(meetingId, user.teamId, user.id)
   revalidatePath("/", "layout")
   return result.ok ? { ok: true, message: "회의를 정리했어요." } : { ok: false, message: result.message }
-}
-
-// F7: 다음 회의 전에 지난 결정·미완료 태스크·미정 사항을 묶어 둔다.
-export async function prepareNextMeeting(_prev: ActionResult | null): Promise<ActionResult> {
-  const user = await requireUser()
-  const prep = await buildMeetingPrep(user.teamId)
-  await query("INSERT INTO meeting_preps (team_id, content, ai_used, created_by) VALUES ($1, $2, $3, $4)", [
-    user.teamId,
-    JSON.stringify(prep.content),
-    prep.aiUsed,
-    user.id,
-  ])
-  revalidatePath("/meetings")
-  return { ok: prep.aiUsed, message: prep.message }
 }

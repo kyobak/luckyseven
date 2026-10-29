@@ -14,7 +14,7 @@ export default async function SettingsPage() {
         <div>
           <p className="eyebrow">{user.teamName}</p>
           <h1>내 정보</h1>
-          <p>깃허브 이슈의 담당자 지정에 쓰는 내 깃허브 아이디를 여기서 넣거나 고쳐요.</p>
+          <p>팀원을 초대할 코드를 확인하고, 깃허브 이슈의 담당자 지정에 쓰는 내 깃허브 아이디를 넣거나 고쳐요.</p>
         </div>
       </div>
       <div className="grid-2">
@@ -39,6 +39,16 @@ export default async function SettingsPage() {
               : "팀 저장소가 아직 연결되지 않았어요. 연결되면 이 아이디가 이슈 담당자로 지정돼요."}
           </p>
           <GithubLoginForm current={githubLogin} />
+        </section>
+        {/* F0: 팀원은 회원가입할 때 이 코드로 팀에 들어온다. */}
+        <section className="card" aria-labelledby="me-invite">
+          <h2 id="me-invite">팀원 초대</h2>
+          <p className="muted" style={{ marginBottom: 12 }}>
+            팀원은 회원가입할 때 '초대 코드로 참여'를 고르고 이 코드를 입력해요.
+          </p>
+          <p className="verdict" style={{ letterSpacing: 2 }}>
+            {user.inviteCode}
+          </p>
         </section>
       </div>
     </>
