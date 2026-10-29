@@ -56,7 +56,10 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
       [id],
     ),
     query<{ detail: string; created_at: string }>("SELECT detail, created_at FROM task_events WHERE task_id = $1 ORDER BY id DESC", [id]),
-    query<{ id: number; name: string; role: string }>("SELECT id, name, role FROM users WHERE team_id = $1 ORDER BY id", [user.teamId]),
+    query<{ id: number; name: string; role: string; github_login: string | null }>(
+      "SELECT id, name, role, github_login FROM users WHERE team_id = $1 ORDER BY id",
+      [user.teamId],
+    ),
   ])
 
   const isLeader = user.role === "leader"
@@ -64,6 +67,9 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
   const canWork = isAssignee || isLeader
   const suggestion = task.suggestion
   const suggestedMember = members.find((m) => m.name === suggestion?.assignee)
+  // 깃허브 이슈의 담당 지정은 담당자가 등록한 깃허브 아이디로 한다(F5).
+  const assigneeHasGithub = !!members.find((m) => m.id === task.assignee_id)?.github_login
+  const githubOn = isGithubConfigured()
 
   return (
     <>
@@ -208,6 +214,17 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
           {task.status !== "needs_check" ? (
             <section className="card" aria-labelledby="task-issue">
               <h2 id="task-issue">이슈</h2>
+              {githubOn && task.assignee_id && !assigneeHasGithub ? (
+                <p className="hint" style={{ marginBottom: 12 }}>
+                  {task.assignee_name}님의 깃허브 아이디가 없어 깃허브 이슈에는 담당이 지정되지 않아요.
+                  {isAssignee ? (
+                    <>
+                      {" "}
+                      <Link href="/settings">내 정보에서 등록하기</Link>
+                    </>
+                  ) : null}
+                </p>
+              ) : null}
               {issue ? (
                 <div className="stack" style={{ gap: 10 }}>
                   <p>
@@ -227,7 +244,7 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
                   ) : (
                     <p className="muted">깃허브 미연결 · 팀 저장소가 연결되지 않아 앱 안의 이슈로 관리해요.</p>
                   )}
-                  {issue.github_state === "unlinked" && isGithubConfigured() && canWork ? (
+                  {issue.github_state === "unlinked" && githubOn && canWork ? (
                     <ActionButton action={retryGithub.bind(null, task.id)} label="다시 보내기" pendingLabel="보내는 중…" />
                   ) : null}
                 </div>

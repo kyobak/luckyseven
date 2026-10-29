@@ -18,12 +18,12 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           </Link>
           <NavLinks />
           <div className="nav-right">
-            <div className="nav-user">
+            <Link href="/settings" className="nav-user" title="내 정보">
               <strong>{user.name}</strong>
               <span>
                 {user.teamName} · {user.role === "leader" ? "팀장" : "팀원"}
               </span>
-            </div>
+            </Link>
             <form action={logout}>
               <button type="submit" className="btn btn-glass btn-sm">
                 로그아웃

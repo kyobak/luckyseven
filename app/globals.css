@@ -181,10 +181,18 @@ p {
 }
 
 .nav-user {
+  text-decoration: none;
+  color: var(--on-dark);
+  padding: 4px 10px;
+  border-radius: 12px;
   display: flex;
   flex-direction: column;
   align-items: flex-end;
   line-height: 1.25;
+}
+
+.nav-user:hover {
+  background: rgba(175, 178, 206, 0.14);
 }
 
 .nav-user strong {

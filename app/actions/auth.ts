@@ -1,8 +1,9 @@
 "use server"
 
 import bcrypt from "bcryptjs"
+import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
-import { createSession, destroySession } from "@/lib/auth"
+import { createSession, destroySession, requireUser } from "@/lib/auth"
 import { query, queryOne, tx } from "@/lib/db"
 import { formString } from "@/lib/format"
 import { makeInviteCode } from "@/lib/invite"
@@ -73,4 +74,14 @@ export async function logout() {
   // 만료된 세션 정리는 로그아웃할 때 함께 해서 따로 작업을 돌리지 않아도 테이블이 커지지 않게 한다.
   await query("DELETE FROM sessions WHERE expires_at < now()")
   redirect("/")
+}
+
+// F5: 깃허브 이슈의 담당자 지정에 쓰는 내 깃허브 아이디. 본인 것만 바꿀 수 있다.
+export async function updateGithubLogin(_prev: ActionResult | null, form: FormData): Promise<ActionResult> {
+  const user = await requireUser()
+  const login = formString(form, "githubLogin").replace(/^@/, "").replace(/^https?:\/\/github\.com\//i, "").replace(/\/+$/, "")
+  if (login && !/^[A-Za-z0-9-]{1,39}$/.test(login)) return { ok: false, message: "깃허브 아이디 형식을 확인해 주세요. 영문, 숫자, 하이픈만 쓸 수 있어요." }
+  await query("UPDATE users SET github_login = $2 WHERE id = $1", [user.id, login || null])
+  revalidatePath("/", "layout")
+  return { ok: true, message: login ? `깃허브 아이디를 ${login}(으)로 저장했어요.` : "깃허브 아이디를 지웠어요." }
 }
