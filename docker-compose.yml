@@ -1,0 +1,42 @@
+# 주최 측 실행과 CI가 같은 방식으로 실행하는 구성이다(키트 docker-compose.example.yml 기준).
+# - 서비스 이름 app과 "3000:3000"은 바꾸지 않는다. 앱은 컨테이너 안 0.0.0.0:3000에서 받는다.
+# - app 말고 다른 서비스에는 ports·container_name을 두지 않고, env_file도 쓰지 않는다.
+# - 시드 계정은 로컬 docker 전용 값이라 그대로 적는다. 배포 사이트의 실제 계정과 같은 비밀번호를 쓰지 않는다.
+services:
+  app:
+    build:
+      context: .
+      args:
+        RELEASE_ID: ${RELEASE_ID:-dev}
+    ports:
+      - "3000:3000"
+    environment:
+      RELEASE_ID: ${RELEASE_ID:-dev}
+      DATABASE_URL: postgres://app:app@db:5432/app
+      # 팀장 시드 계정. 주최 측 실행은 이 값을 E2E_USER_EMAIL·E2E_USER_PASSWORD로 넘긴다.
+      SEED_USER_EMAIL: leader@example.com
+      SEED_USER_PASSWORD: loopthon-2026
+      # 팀원 시드 계정. e2e/env.ts의 E2E_MEMBER_* 기본값과 같은 값이어야 한다.
+      SEED_MEMBER_EMAIL: member@example.com
+      SEED_MEMBER_PASSWORD: loopthon-2026
+      # 주최 측 실행이 AI 키를 넣는다. 비어 있어도 앱은 뜨고 AI 기능만 이유를 보여 준다.
+      AI_GATEWAY_API_KEY: ${AI_GATEWAY_API_KEY:-}
+    depends_on:
+      db:
+        condition: service_healthy
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: app
+      POSTGRES_PASSWORD: app
+      POSTGRES_DB: app
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U app -d app"]
+      interval: 3s
+      timeout: 5s
+      retries: 20
+    volumes:
+      - db-data:/var/lib/postgresql/data
+
+volumes:
+  db-data:

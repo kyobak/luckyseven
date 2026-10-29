@@ -7,23 +7,55 @@ Workflower는 팀 프로젝트의 회의 내용을 학습해 팀 메모리에 �
 
 SUMTECH 2026 루프톤 7팀(럭키세븐) 프로젝트예요. 문제정의와 기능 명세는 [docs/problem.yaml](docs/problem.yaml), 사용자 흐름은 [docs/scenarios.yaml](docs/scenarios.yaml)에 있어요.
 
+## 기술 스택
+
+| 영역 | 선택 |
+| --- | --- |
+| 화면·서버 | Next.js 15(App Router, 서버 액션), TypeScript |
+| DB | Postgres(`pg`). 앱이 뜰 때 `instrumentation.ts`가 테이블과 시드를 만든다 |
+| 인증 | 이메일·비밀번호(bcrypt 해시), DB 세션 + httpOnly 쿠키 |
+| AI | Vercel AI Gateway(OpenAI 호환 API). 정리형은 `anthropic/claude-haiku-5.5`, 검수는 `anthropic/claude-sonnet-5.5` |
+| 배포 | Vercel + Postgres(무료 등급) |
+| 테스트 | Playwright 흐름 E2E(`e2e/`), GitHub Actions(`checks`, `scenarios`) |
+
 ## 설치·실행
 
-기술 스택이 정해지면 채워요(3단계).
+**docker로 실행(주최 측 실행과 같은 방식)**
 
 ```bash
-docker compose up --build
+docker compose down -v
 ```
+
+```bash
+docker compose up -d --build
+```
+
+`http://localhost:3000`에서 열리고, `http://localhost:3000/__health`가 `{"releaseId": ...}`를 돌려주면 준비된 거예요. 빈 DB에서 시드 계정(팀장 `leader@example.com`, 팀원 `member@example.com`, 비밀번호 `loopthon-2026`, 로컬 전용)과 '1차 기능 회의'가 만들어져요. AI 기능까지 쓰려면 실행 전에 셸에 `AI_GATEWAY_API_KEY`를 넣어 두세요.
+
+**개발 서버로 실행**
+
+1. Postgres를 하나 띄우고 `.env.example`을 참고해 `.env.local`에 `DATABASE_URL`, `AI_GATEWAY_API_KEY`(선택), 시드 계정 값을 넣어요.
+2. `npm install` 뒤 `npm run dev`로 실행해요.
+
+**검사**
+
+- `npm run typecheck`: 타입 검사
+- `npm run build`: 프로덕션 빌드
+- 흐름 E2E: 앱을 띄운 뒤 `e2e` 폴더에서 `npm install`, `npx playwright install chromium`, `npx playwright test`
 
 ## 환경변수
 
 | 이름 | 용도 | 설정 위치 |
 | --- | --- | --- |
-| `RELEASE_ID` | 배포된 버전(commit) 표시, `/__health` 응답에 사용 | 배포 환경 |
-| `AI_GATEWAY_API_KEY` | 서비스 AI 기능용 키 | 로컬 `.env`, 배포 환경, GitHub Secrets |
+| `DATABASE_URL` | Postgres 연결 주소 | `docker-compose.yml`(로컬 docker), 로컬 `.env.local`, Vercel 환경변수 |
+| `RELEASE_ID` | 배포된 버전(commit) 표시, `/__health` 응답에 사용. Vercel에서는 `VERCEL_GIT_COMMIT_SHA`를 대신 써요 | docker 빌드 인자·CI |
+| `AI_GATEWAY_API_KEY` | 서비스 AI 기능용 키. 서버만 읽어요 | 로컬 `.env.local`, Vercel 환경변수, GitHub Secrets |
 | `SEED_USER_EMAIL`, `SEED_USER_PASSWORD` | 로컬 docker 시드 계정(팀장). E2E가 이 계정으로 로그인 | `docker-compose.yml` (값을 직접 적음) |
 | `SEED_MEMBER_EMAIL`, `SEED_MEMBER_PASSWORD` | 로컬 docker 시드 계정(팀원). `e2e/env.ts` 기본값과 같은 값 | `docker-compose.yml` (값을 직접 적음) |
-| `GITHUB_TOKEN`, `GITHUB_REPO` | 깃허브 이슈 생성·assign(F5). 없으면 앱 안의 이슈로만 관리 | 배포 환경만 (저장소에 넣지 않음) |
+| `GITHUB_TOKEN`, `GITHUB_REPO` | 깃허브 이슈 생성·assign(F5). 없으면 앱 안의 이슈로만 관리 | Vercel 환경변수만 (저장소에 넣지 않음) |
+| `AI_MODEL_FAST`, `AI_MODEL_REVIEW` | 모델을 바꿀 때만(선택) | Vercel 환경변수 |
+
+시드 계정 변수는 배포 사이트에 넣지 않아요. 배포 사이트에서는 '회원가입'으로 팀을 만들어 써요.
 
 ## 구현 설계
 
