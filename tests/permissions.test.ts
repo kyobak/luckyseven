@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { canAccept, canApproveChange, canAssign, canConfirmReview, canManageIssue, canProposeChange, canRequestReview } from "@/lib/permissions"
+import { canAccept, canApproveChange, canAssign, canConfirmReview, canManageIssue, canProposeChange, canRejectChange, canRequestReview, confirmBlockReason } from "@/lib/permissions"
 import type { TaskStatus } from "@/lib/types"
 
 // README의 '기능별 저장 정보, 권한' 표 한 줄마다 화면과 서버 동작이 같은 규칙을 쓰는지 확인한다.
@@ -36,7 +36,7 @@ describe("F5 이슈 연동: 담당 팀원과 팀장", () => {
   })
 })
 
-describe("F6 수행 검수: 요청은 담당 팀원(또는 팀장), 최종 확인은 누구나", () => {
+describe("F6 검수: 요청은 담당 팀원(또는 팀장), 최종 확인은 PR을 올린 본인 말고 근거를 본 사람", () => {
   it("진행 중이거나 검수 대기인 태스크만 담당 팀원·팀장이 검수를 요청한다", () => {
     expect(canRequestReview(assignee, task("in_progress"))).toBe(true)
     expect(canRequestReview(leader, task("in_review"))).toBe(true)
@@ -44,11 +44,26 @@ describe("F6 수행 검수: 요청은 담당 팀원(또는 팀장), 최종 확�
     expect(canRequestReview(assignee, task("done"))).toBe(false)
   })
 
-  it("검수 대기 태스크는 PR을 올린 본인을 포함해 팀 누구나 최종 확인한다", () => {
-    for (const who of [leader, assignee, other]) expect(canConfirmReview(who, task("in_review"))).toBe(true)
-    expect(canConfirmReview(leader, task("in_progress"))).toBe(false)
+  const byAssignee = (verdict: string | null = "충족") => ({ requested_by: assignee.id, verdict })
+
+  it("PR을 올린 본인은 최종 확인하지 못하고, 다른 팀원이나 팀장이 확인한다", () => {
+    expect(canConfirmReview(leader, task("in_review"), byAssignee())).toBe(true)
+    expect(canConfirmReview(other, task("in_review"), byAssignee())).toBe(true)
+    expect(canConfirmReview(assignee, task("in_review"), byAssignee())).toBe(false)
+    expect(canConfirmReview(leader, task("in_progress"), byAssignee())).toBe(false)
+    expect(canConfirmReview(leader, task("in_review"), null)).toBe(false)
   })
 
+  it("AI 판정이 '불일치'면 바로 완료하지 못하고, '일부 충족'이나 판정이 없으면 사람이 근거를 보고 확인한다", () => {
+    expect(canConfirmReview(leader, task("in_review"), byAssignee("불일치"))).toBe(false)
+    expect(canConfirmReview(leader, task("in_review"), byAssignee("일부 충족"))).toBe(true)
+    expect(canConfirmReview(leader, task("in_review"), byAssignee(null))).toBe(true)
+  })
+
+  it("승인을 기다리는 결정 변경이 있으면 승인이나 거절 전에는 완료하지 않는다", () => {
+    expect(canConfirmReview(leader, { ...task("in_review"), has_pending_change: true }, byAssignee())).toBe(false)
+    expect(confirmBlockReason(leader, { ...task("in_review"), has_pending_change: true }, byAssignee())).toContain("결정 변경")
+  })
 })
 
 describe("F7 결정 변경: 제안은 팀장·팀원, 승인은 팀장", () => {
@@ -57,8 +72,10 @@ describe("F7 결정 변경: 제안은 팀장·팀원, 승인은 팀장", () => {
     expect(canProposeChange(leader, task("done"))).toBe(false)
   })
 
-  it("변경 승인은 팀장만 한다", () => {
+  it("변경 승인과 거절은 팀장만 한다", () => {
     expect(canApproveChange(leader)).toBe(true)
     expect(canApproveChange(assignee)).toBe(false)
+    expect(canRejectChange(leader)).toBe(true)
+    expect(canRejectChange(other)).toBe(false)
   })
 })

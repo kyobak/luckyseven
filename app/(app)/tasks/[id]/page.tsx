@@ -3,6 +3,7 @@ import { notFound } from "next/navigation"
 import {
   acceptTask,
   approveChange,
+  rejectChange,
   confirmAssignment,
   confirmReview,
   createIssue,
@@ -18,7 +19,7 @@ import { requireUser } from "@/lib/auth"
 import { query, queryOne } from "@/lib/db"
 import { STATUS_LABEL, formatDateTime, parseId } from "@/lib/format"
 import { isGithubConfigured } from "@/lib/github"
-import { canAccept, canApproveChange, canAssign, canConfirmReview, canManageIssue, canProposeChange, canRequestReview } from "@/lib/permissions"
+import { canAccept, canApproveChange, canAssign, canManageIssue, canProposeChange, canRejectChange, canRequestReview, confirmBlockReason } from "@/lib/permissions"
 import { MAX_PR_CHARS, loadTask } from "@/lib/tasks"
 
 // 이 화면의 서버 동작은 AI 응답을 기다리므로, 잘려서 한 번 더 묻는 경우까지 함수 제한 시간을 넉넉히 둔다(Vercel Fluid 기본·최대 300초).
@@ -42,11 +43,12 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
       reasons: string[] | null
       ai_error: string | null
       requester: string | null
+      requested_by: number | null
       confirmer: string | null
       confirmed_at: string | null
       created_at: string
     }>(
-      `SELECT r.pr_url, r.verdict, r.reasons, r.ai_error, r.created_at, r.confirmed_at,
+      `SELECT r.pr_url, r.verdict, r.reasons, r.ai_error, r.created_at, r.confirmed_at, r.requested_by,
               ru.name AS requester, cu.name AS confirmer
          FROM reviews r
          LEFT JOIN users ru ON ru.id = r.requested_by
@@ -75,6 +77,7 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
   // 깃허브 이슈의 담당 지정은 담당자가 등록한 깃허브 아이디로 한다(F5).
   const assigneeHasGithub = !!members.find((m) => m.id === task.assignee_id)?.github_login
   const githubOn = isGithubConfigured(user.teamId)
+  const confirmBlock = confirmBlockReason(user, task, review ?? null)
 
   return (
     <>
@@ -151,9 +154,12 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
                 <dd>{proposal.new_done_criteria || "그대로"}</dd>
               </dl>
               {canApproveChange(user) ? (
-                <ActionButton action={approveChange.bind(null, task.id, proposal.id)} label="변경 승인" pendingLabel="반영하는 중…" variant="primary" />
+                <div className="row" style={{ gap: 10, flexWrap: "wrap" }}>
+                  <ActionButton action={approveChange.bind(null, task.id, proposal.id)} label="변경 승인" pendingLabel="반영하는 중…" variant="primary" />
+                  {canRejectChange(user) ? <ActionButton action={rejectChange.bind(null, task.id, proposal.id)} label="변경 거절" pendingLabel="거절하는 중…" /> : null}
+                </div>
               ) : (
-                <p className="hint">팀장이 승인하면 태스크에 반영돼요.</p>
+                <p className="hint">팀장이 승인하면 태스크에 반영되고, 거절하면 지금 결정 그대로예요.</p>
               )}
             </section>
           ) : null}
@@ -334,11 +340,13 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
                 </dd>
               </dl>
               <div style={{ marginTop: 20 }}>
-                {canConfirmReview(user, task) ? (
+                {task.status === "in_review" && !confirmBlock ? (
                   <div className="stack" style={{ gap: 10 }}>
-                    <p className="hint">근거를 확인한 팀장·팀원 누구나(PR을 올린 본인 포함) 최종 확인할 수 있어요.</p>
+                    <p className="hint">근거를 보고 PR을 직접 확인한 뒤 눌러 주세요. AI 판정은 확인을 돕는 근거예요. PR을 올린 본인은 확인할 수 없어요.</p>
                     <ActionButton action={confirmReview.bind(null, task.id)} label="최종 확인" pendingLabel="확인하는 중…" variant="primary" />
                   </div>
+                ) : task.status === "in_review" ? (
+                  <p className="hint">{confirmBlock}</p>
                 ) : review.confirmed_at ? (
                   <p className="muted small">
                     최종 확인 {review.confirmer ?? "팀원"} · {formatDateTime(review.confirmed_at)}

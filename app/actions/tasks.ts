@@ -6,10 +6,10 @@ import { requireUser } from "@/lib/auth"
 import { query, queryOne, tx } from "@/lib/db"
 import { formString, isIsoDate, parseId } from "@/lib/format"
 import { createGithubIssue, isGithubConfigured, issueBody, updateGithubIssue } from "@/lib/github"
-import { canAccept, canApproveChange, canAssign, canConfirmReview, canManageIssue, canProposeChange, canRequestReview } from "@/lib/permissions"
+import { canAccept, canApproveChange, canAssign, canManageIssue, canProposeChange, canRejectChange, canRequestReview, confirmBlockReason } from "@/lib/permissions"
 import { takeAiQuota } from "@/lib/rate-limit"
 import { MAX_PR_CHARS, addEvent, draftChange, dropPendingProposals, loadTask, reviewPullRequest, suggestAssignee } from "@/lib/tasks"
-import type { ActionResult } from "@/lib/types"
+import type { ActionResult, TaskStatus } from "@/lib/types"
 
 function done(message?: string): ActionResult {
   revalidatePath("/", "layout")
@@ -233,18 +233,25 @@ export async function requestReview(taskId: number, _prev: ActionResult | null, 
   return done(aiError ?? undefined)
 }
 
-// F6: 근거를 본 팀장이나 팀원(PR을 올린 본인 포함)이 최종 확인하면 완료된다.
+// F6: 근거를 본 팀장이나 팀원(PR을 올린 본인 제외)이 최종 확인하면 완료된다. 규칙은 lib/permissions.ts confirmBlockReason.
 export async function confirmReview(taskId: number, _prev: ActionResult | null): Promise<ActionResult> {
   const user = await requireUser()
   const task = await loadTask(user.teamId, taskId)
   if (!task) return NOT_FOUND
-  if (!canConfirmReview(user, task)) return { ok: false, message: "확인할 검수가 없어요." }
-  // 태스크 행을 잠그고 다시 확인해, 두 번 눌려도 한 번만 완료 처리한다.
+  // 태스크 행을 잠근 뒤 검수·결정 변경을 새로 읽어 확인해, 두 번 눌리거나 그사이 변경이 올라와도 규칙대로만 완료한다.
   const result = await tx(async (client) => {
-    const locked = await client.query<{ status: string }>("SELECT status FROM tasks WHERE id = $1 AND team_id = $2 FOR NO KEY UPDATE", [taskId, user.teamId])
-    if (locked.rows[0]?.status !== "in_review") return "확인할 검수가 없어요."
-    const review = await client.query<{ id: number }>("SELECT id FROM reviews WHERE task_id = $1 ORDER BY id DESC LIMIT 1", [taskId])
-    if (!review.rows[0]) return "확인할 검수가 없어요."
+    const locked = await client.query<{ status: TaskStatus; assignee_id: number | null }>(
+      "SELECT status, assignee_id FROM tasks WHERE id = $1 AND team_id = $2 FOR NO KEY UPDATE",
+      [taskId, user.teamId],
+    )
+    if (!locked.rows[0]) return "확인할 검수가 없어요."
+    const pending = await client.query("SELECT 1 FROM change_proposals WHERE task_id = $1 AND status = 'pending'", [taskId])
+    const review = await client.query<{ id: number; requested_by: number | null; verdict: string | null }>(
+      "SELECT id, requested_by, verdict FROM reviews WHERE task_id = $1 ORDER BY id DESC LIMIT 1",
+      [taskId],
+    )
+    const blocked = confirmBlockReason(user, { ...locked.rows[0], has_pending_change: (pending.rowCount ?? 0) > 0 }, review.rows[0] ?? null)
+    if (blocked || !review.rows[0]) return blocked ?? "확인할 검수가 없어요."
     await client.query("UPDATE reviews SET confirmed_by = $2, confirmed_at = now() WHERE id = $1", [review.rows[0].id, user.id])
     await client.query("UPDATE tasks SET status = 'done', updated_at = now() WHERE id = $1", [taskId])
     await client.query("INSERT INTO task_events (task_id, actor_id, kind, detail) VALUES ($1, $2, 'confirmed', $3)", [
@@ -373,4 +380,31 @@ export async function approveChange(taskId: number, proposalId: number, _prev: A
     }
   }
   return done("결정 변경을 반영했어요.")
+}
+
+// F7: 잘못 뽑히거나 엉뚱한 태스크에 연결된 결정 변경은 팀장이 거절한다. 태스크는 지금 결정 그대로 두고 기록만 남긴다.
+export async function rejectChange(taskId: number, proposalId: number, _prev: ActionResult | null): Promise<ActionResult> {
+  const user = await requireUser()
+  const task = await loadTask(user.teamId, taskId)
+  if (!task) return NOT_FOUND
+  if (!canRejectChange(user)) return { ok: false, message: "결정 변경은 팀장이 거절해요." }
+  if (!parseId(proposalId)) return { ok: false, message: "거절할 결정 변경이 없어요." }
+  const rejected = await tx(async (client) => {
+    await client.query("SELECT 1 FROM tasks WHERE id = $1 AND team_id = $2 FOR NO KEY UPDATE", [taskId, user.teamId])
+    const found = await client.query<{ new_decision: string }>(
+      "SELECT new_decision FROM change_proposals WHERE id = $2 AND task_id = $1 AND status = 'pending'",
+      [taskId, proposalId],
+    )
+    if (!found.rows[0]) return null
+    // 제안을 지우고, 그 제안이 만든 새 결정은 다른 곳에서 쓰이지 않으면 '바뀐 결정'으로 돌려 팀 문서에 남지 않게 한다.
+    await dropPendingProposals(client, taskId)
+    await client.query("INSERT INTO task_events (task_id, actor_id, kind, detail) VALUES ($1, $2, 'change_rejected', $3)", [
+      taskId,
+      user.id,
+      `${user.name}님이 결정 변경을 거절했어요. 지금 결정을 유지해요. 거절한 새 결정: ${found.rows[0].new_decision}`,
+    ])
+    return found.rows[0]
+  })
+  if (!rejected) return { ok: false, message: "거절할 결정 변경이 없거나 그사이 바뀌었어요. 새로 고침해 주세요." }
+  return done("결정 변경을 거절했어요. 태스크는 지금 결정 그대로예요.")
 }
