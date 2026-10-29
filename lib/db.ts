@@ -8,9 +8,14 @@ types.setTypeParser(1082, (v) => v)
 // 개발 중 핫 리로드나 서버리스 재사용 때 연결 풀이 여러 개 생기지 않게 전역에 하나만 둔다.
 const globalForDb = globalThis as unknown as { wfPool?: Pool; wfReady?: Promise<void> }
 
+// Vercel의 Postgres 연동은 DATABASE_URL 대신 POSTGRES_URL만 넣기도 해서 둘 다 읽는다.
+export function databaseUrl(): string | undefined {
+  return process.env.DATABASE_URL || process.env.POSTGRES_URL || undefined
+}
+
 export function getPool(): Pool {
   if (!globalForDb.wfPool) {
-    const connectionString = process.env.DATABASE_URL
+    const connectionString = databaseUrl()
     if (!connectionString) throw new Error("DATABASE_URL이 설정되지 않았어요.")
     globalForDb.wfPool = new Pool({ connectionString, max: 5 })
   }
@@ -19,7 +24,7 @@ export function getPool(): Pool {
 
 // 빈 DB에서도 바로 쓸 수 있게 테이블과 시드를 만든다. 서버 인스턴스마다 한 번만 돈다.
 export function ensureReady(): Promise<void> {
-  if (!process.env.DATABASE_URL) return Promise.resolve()
+  if (!databaseUrl()) return Promise.resolve()
   if (!globalForDb.wfReady) {
     globalForDb.wfReady = initDatabase().catch((err) => {
       globalForDb.wfReady = undefined
@@ -32,13 +37,16 @@ export function ensureReady(): Promise<void> {
 async function initDatabase() {
   const pool = getPool()
   let client: PoolClient | null = null
-  // compose에서 DB가 늦게 뜰 수 있어 1초 간격으로 최대 60번 연결을 시도한다.
+  // compose에서 DB가 늦게 뜰 수 있어 1초 간격으로 최대 30번 연결을 시도한다.
+  // 인증·SSL처럼 기다려도 풀리지 않는 오류는 바로 알린다.
+  const RETRYABLE = new Set(["ECONNREFUSED", "ECONNRESET", "ETIMEDOUT", "57P03"])
   for (let attempt = 1; ; attempt++) {
     try {
       client = await pool.connect()
       break
     } catch (err) {
-      if (attempt >= 60) throw err
+      const code = (err as { code?: string }).code ?? ""
+      if (attempt >= 30 || !RETRYABLE.has(code)) throw err
       await new Promise((r) => setTimeout(r, 1000))
     }
   }
