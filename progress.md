@@ -5,8 +5,8 @@ Agent가 서비스 저장소 루트의 `progress.md`로 복사해 이어 쓴다(
 ## 현재 상태
 
 - 실제 서비스 저장소 폴더: ~/Desktop/luckyseven
-- 현재 단계 / 다음 행동: 2단계 — 종이 기록 push 완료, 학생 화면 확인 대기 후 2-A 문제 다지기
-- 학생에게 확인할 내용: 문제 정의 화면 표시 확인 / 두 번째로 붙여 넣은 '일상생활로 범위 확장' 글이 팀 결정인지 외부 의견인지 / 학생 답 대기: impact.feeling, E1 세부(when·workaround·feeling·quote), why_ours, sources
+- 현재 단계 / 다음 행동: 2단계 — 종이 기록 push 완료, 화면 표시 확인됨, 2-A 문제 다지기
+- 학생에게 확인할 내용: 두 번째로 붙여 넣은 '일상생활로 범위 확장' 글이 팀 결정인지 외부 의견인지 / 학생 답 대기: impact.feeling, E1 세부(when·workaround·feeling·quote), why_ours, sources
 
 ## 1. GitHub 준비
 
@@ -34,7 +34,7 @@ Agent가 서비스 저장소 루트의 `progress.md`로 복사해 이어 쓴다(
 - [ ] 2-B 해법 찾기: 학생이 낸 해법과 결정을 solution_paths에, 기존 대안 대신 이 해법이어야 하는 이유를 학생 말로 why_ours에 작성
 - [ ] 2-C features에 학생이 고른 해법의 기능별 입력·결과·완료 조건 작성
 - [x] YAML 문법 검사, 등록된 레포의 기본 브랜치에 docs/problem.yaml push
-- [ ] 학생이 개인 로그인으로 우리 팀 → 문제 정의를 열어 캔버스 표시 확인(Agent는 화면을 열 수 없음, 약 1분 캐시)
+- [x] 학생이 개인 로그인으로 우리 팀 → 문제 정의를 열어 캔버스 표시 확인(Agent는 화면을 열 수 없음, 약 1분 캐시)
 - [ ] 핵심 사용자 흐름·기능별 동작 규칙·완료 조건·제외 범위를 팀과 확인
 - [ ] 로그인 필요 여부와 역할 이름(흐름 account·docker 시드 계정 역할 이름으로 씀) 결정
 - [ ] 첫 화면에서 알려 줄 것(로그인하지 않은 사람이 `/`에서 볼 서비스 이름·하는 일)을 학생과 정함
@@ -42,7 +42,7 @@ Agent가 서비스 저장소 루트의 `progress.md`로 복사해 이어 쓴다(
 - [ ] 사용자 핵심 흐름 3~8개를 scenarios.example.yaml 참고해 docs/scenarios.yaml에 작성(steps는 화면의 메뉴·버튼 이름으로 한 줄에 한 동작, 로그인 흐름은 account 지정), YAML 파서로 형식 확인 후 기본 브랜치 push
 - [ ] 서비스의 AI 호출 필요 여부 확인
 - [ ] README 등 기존 문서에 확인된 구현 설계 기록, 기본 브랜치 push
-- 문제정의·구현 설계 링크 / commit SHA / 확인할 빈칸:
+- 문제정의·구현 설계 링크 / commit SHA / 확인할 빈칸: https://github.com/kyobak/luckyseven/blob/main/docs/problem.yaml / d7eac75bfc24cea2a75c7a7234c3db2c6ee164f6(종이 기록, 학생이 화면 표시 확인)
 
 ## 3. 최소 화면 docker 실행·CI·첫 배포
 
