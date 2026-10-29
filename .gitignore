@@ -1,0 +1,31 @@
+# 비밀값
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# 의존성·빌드 결과
+node_modules/
+.next/
+dist/
+build/
+out/
+coverage/
+
+# E2E 결과
+e2e/test-results/
+e2e/playwright-report/
+test-results/
+playwright-report/
+
+# 큰 데이터 파일은 커밋하지 않음
+data/
+*.mp4
+*.mov
+*.zip
+
+# OS·에디터
+.DS_Store
+.vscode/
+.idea/
