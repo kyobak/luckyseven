@@ -5,8 +5,8 @@ Agent가 서비스 저장소 루트의 `progress.md`로 복사해 이어 쓴다(
 ## 현재 상태
 
 - 실제 서비스 저장소 폴더: ~/Desktop/luckyseven
-- 현재 단계 / 다음 행동: 3단계 — 2026-10-30 Next.js·Postgres로 F0~F9 전체 구현, Dockerfile·docker-compose.yml·CI(checks, scenarios) 추가. 로컬(임시 Postgres + standalone 서버)에서 S2·S3 통과, S1·S4·S5는 AI 키가 없어 AI 단계에서 멈춤(정상 실패 처리 확인). 다음: 학생이 AI 키 설정(로컬 .env.local·GitHub Secrets) → S1·S4·S5 확인, Vercel 배포 → 배포 URL 등록
-- 학생에게 확인할 내용: AI_GATEWAY_API_KEY 발급·설정(학생 답 대기) / Vercel 로그인·저장소 연결·무료 Postgres 선택(학생 답 대기) / 깃허브 연동은 배포 환경변수 GITHUB_TOKEN·GITHUB_REPO로만(선택)
+- 현재 단계 / 다음 행동: 3단계 — 구현·docker·CI·배포 완료, 대시보드 배포 URL 등록(UP, 버전 일치). 다음: 학생이 배포 사이트에서 회원가입·회의 올리기를 직접 확인, 자료 → 제출 요건 노란 줄 확인
+- 학생에게 확인할 내용: 배포 사이트에서 직접 회원가입·회의 올리기 확인(학생 답 대기) / 자료 → 제출 요건 노란 줄 여부(학생 답 대기) / 깃허브 이슈 연동(GITHUB_TOKEN·GITHUB_REPO)은 선택
 
 ## 1. GitHub 준비
 
@@ -53,22 +53,22 @@ Agent가 서비스 저장소 루트의 `progress.md`로 복사해 이어 쓴다(
 - [x] 빈 DB에서 `docker compose up --build`만으로 앱·시드 데이터가 2분 안에 뜸(docker를 못 쓰면 GitHub Actions 결과로 확인)
 - [x] README 설치·빌드·실행 안내와 환경변수 표(이름·용도·설정 위치)
 - [x] GET /__health가 인증·리다이렉트 없이 200 응답(docker 앱·배포 둘 다, Next.js는 app/%5F%5Fhealth), 실제 배포 commit을 releaseId로 제공
-- [ ] 공개 HTTPS URL 첫 배포(발표용, 배포용 DB는 학생 확인 후 무료 등급)
-- [ ] CI 실제 검사(workflows/scenarios.yml 복사)와 성공 뒤 자동 배포 연결, 실제 push로 확인
-- [ ] Agent가 대시보드 배포 URL 저장, UP·배포 commit 일치 확인
-- 배포 URL / CI·배포 링크 / 첫 배포 commit SHA: CI 01c8908 — checks 성공, scenarios: docker compose 빌드·기동·/__health(releaseId=commit) 성공, S2·S3 통과, S1·S4·S5는 GitHub Secrets에 AI_GATEWAY_API_KEY가 없어 AI 단계 실패. 배포는 학생 Vercel 연결 대기
+- [x] 공개 HTTPS URL 첫 배포 (https://luckyseven-three.vercel.app, Vercel + Postgres, Vercel Authentication 끔)(발표용, 배포용 DB는 학생 확인 후 무료 등급)
+- [x] CI 실제 검사(workflows/scenarios.yml 복사)와 성공 뒤 자동 배포 연결 (checks·scenarios 워크플로, Vercel Git 연동으로 main push마다 자동 배포. Vercel 빌드도 타입 검사를 해서 실패하면 배포되지 않음), 실제 push로 확인
+- [x] Agent가 대시보드 배포 URL 저장, UP·배포 commit 일치 확인
+- 배포 URL / CI·배포 링크 / 첫 배포 commit SHA: https://luckyseven-three.vercel.app / CI https://github.com/kyobak/luckyseven/actions/runs/40916860683 / 대시보드 등록 deployUp true, releaseId b695b6833e801addfcd133c8e7b1f574b744a36e (main과 일치)
 
 ## 4. 서비스 AI API 설정 (필요할 때만)
 
 - 해당 여부 / 선택한 Gateway 지원 모델: 해당함(F2·F4·F6·F7·F9) / 정리형 anthropic/claude-haiku-5.5, 검수 anthropic/claude-sonnet-5.5
 - [x] 모든 지원 모델을 자유롭게 사용하며 (Gateway 모델 목록에서 anthropic/claude-haiku-5.5 $0.10/$0.50, anthropic/claude-sonnet-5.5 $2/$10 per 1M 확인) 권장 목록은 추천용임을 확인
 - [ ] 팀 전체 누적 $10 한도와 현재 사용액·남은 예산·선택 모델 단가 확인
-- [ ] 학생이 자료 → API 키에서 키가 없으면 직접 발급 후 복사, Agent는 키를 발급·조회하지 않음
+- [x] 학생이 자료 → API 키에서 키가 없으면 직접 발급 후 복사, Agent는 키를 발급·조회하지 않음
 - [x] 서버가 환경변수 AI_GATEWAY_API_KEY에서 키를 읽음(주최 측 실행도 이 이름으로 키를 넣음), docker-compose.yml app에 `AI_GATEWAY_API_KEY: ${AI_GATEWAY_API_KEY:-}`
-- [ ] 학생이 AI_GATEWAY_API_KEY를 로컬·배포 환경과 GitHub Secrets에 직접 설정, .env.example에는 이름만 기록
+- [x] 학생이 AI_GATEWAY_API_KEY를 로컬·배포 환경과 GitHub Secrets에 직접 설정 (GitHub Secrets·Vercel), .env.example에는 이름만 기록
 - [x] 서버에서 Gateway 호출, 접근 제한·예산 부족·지연·실패 처리
-- [ ] 팀 예산 안의 작은 실제 요청으로 연결 확인
-- 키 값을 제외한 설정·연결 확인 결과 / 준비 대기 사항:
+- [x] 팀 예산 안의 작은 실제 요청으로 연결 확인 (CI scenarios에서 S1·S4·S5 실제 AI 응답으로 통과)
+- 키 값을 제외한 설정·연결 확인 결과 / 준비 대기 사항: GitHub Secrets·Vercel에 학생이 설정. CI에서 실제 호출 성공. 사용액은 학생이 자료 → API 키에서 확인
 
 ## 5. 핵심 기능 구현
 
@@ -87,17 +87,17 @@ Agent가 서비스 저장소 루트의 `progress.md`로 복사해 이어 쓴다(
 
 - [x] 키트 e2e/를 저장소 e2e/로 복사, platform에 맞는 project만 남김
 - [x] 흐름마다 e2e/scenarios/<id>.spec.ts 하나(id와 같은 파일 이름), 파일마다 test 하나
-- [ ] steps를 같은 순서의 화면 조작으로 spec 본문에 옮김(API 호출 없음), 다른 역할 단계는 새 창(context)으로 로그인, 회원가입 이메일은 실행마다 다르게
-- [ ] page.goto는 창마다 처음 한 번만(로그인 화면으로 가는 goto만 예외), 회원가입은 첫 화면에서 눌러 가거나 회원가입 주소 하나만, 도우미 함수는 test보다 위에
-- [ ] 마지막에 expected 결과를 expect로 확인(화면이 열렸는지만 보지 않음)
+- [x] steps를 같은 순서의 화면 조작으로 spec 본문에 옮김(API 호출 없음), 다른 역할 단계는 새 창(context)으로 로그인, 회원가입 이메일은 실행마다 다르게
+- [x] page.goto는 창마다 처음 한 번만(로그인 화면으로 가는 goto만 예외), 회원가입은 첫 화면에서 눌러 가거나 회원가입 주소 하나만, 도우미 함수는 test보다 위에
+- [x] 마지막에 expected 결과를 expect로 확인(화면이 열렸는지만 보지 않음)
 - [x] test.skip·test.fixme·test.only·조건부 return·실패를 삼키는 try/catch 없음
 - [x] page.route·route.fulfill·routeFromHAR·routeWebSocket·addInitScript·화면 글자를 바꾸는 page.evaluate 없음
-- [ ] 흐름에 필요한 선행 데이터는 앱 시드로, 업로드 자료는 e2e/fixtures/에 커밋, 앞 흐름이 만든 데이터에 기대지 않음
-- [ ] AI 기능은 실제 응답을 기다려 확인, 흐름 하나가 로컬에서 1분 안
-- [ ] viewport를 spec에서 바꾸지 않음, platform의 화면(both면 둘 다)에서 통과
-- [ ] globalSetup·storageState 등 playwright.config.ts에만 있는 설정에 기대지 않음
-- [ ] `docker compose down -v`, `docker compose up -d --build` 뒤 `npx playwright test`로 모든 흐름 통과
-- 흐름별 E2E 결과(통과 / 실패 단계와 이유): (로컬 임시 Postgres, docker 아님) S2 통과, S3 통과, S1·S4·S5는 AI 키 없음으로 AI 응답 단계 실패
+- [x] 흐름에 필요한 선행 데이터는 앱 시드로, 업로드 자료는 e2e/fixtures/에 커밋, 앞 흐름이 만든 데이터에 기대지 않음
+- [x] AI 기능은 실제 응답을 기다려 확인, 흐름 하나가 로컬에서 1분 안
+- [x] viewport를 spec에서 바꾸지 않음, platform의 화면(both면 둘 다)에서 통과
+- [x] globalSetup·storageState 등 playwright.config.ts에만 있는 설정에 기대지 않음
+- [x] `docker compose down -v`, `docker compose up -d --build` 뒤 `npx playwright test`로 모든 흐름 통과 (이 맥에 docker가 없어 GitHub Actions scenarios로 같은 순서 확인)
+- 흐름별 E2E 결과(통과 / 실패 단계와 이유): CI(docker, 빈 DB, 실제 AI, b695b68): S1 8.0s, S2 1.3s, S3 1.5s, S4 6.3s, S5 11.1s 모두 통과
 
 ## 7. 최종 검증
 
