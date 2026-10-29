@@ -44,7 +44,7 @@ export default async function ProgressPage() {
               const mine = tasks.filter((t) => t.assignee_id === m.id)
               return (
                 <tr key={m.id}>
-                  <th scope="row" style={{ fontWeight: 480, fontSize: 16, color: "var(--ink)" }}>
+                  <th scope="row" style={{ fontWeight: 600, fontSize: 16, color: "var(--ink)" }}>
                     {m.name}
                     <div className="muted small">{m.role === "leader" ? "팀장" : "팀원"}</div>
                   </th>

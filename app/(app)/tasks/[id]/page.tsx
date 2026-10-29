@@ -211,7 +211,7 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
               {issue ? (
                 <div className="stack" style={{ gap: 10 }}>
                   <p>
-                    <strong style={{ fontWeight: 500 }}>이슈 생성됨</strong> · #{issue.number} · 담당 {task.assignee_name}
+                    <strong style={{ fontWeight: 600 }}>이슈 생성됨</strong> · #{issue.number} · 담당 {task.assignee_name}
                   </p>
                   {issue.github_state === "linked" && issue.github_url ? (
                     <p>

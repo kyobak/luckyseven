@@ -30,7 +30,7 @@ export default async function TaskBoardPage() {
           return (
             <section key={status} className="board-col" aria-labelledby={`col-${status}`}>
               <h2>
-                <span id={`col-${status}`} style={{ color: "var(--ink)", fontWeight: 500 }}>
+                <span id={`col-${status}`} style={{ color: "var(--ink)", fontWeight: 600 }}>
                   {STATUS_LABEL[status]}
                 </span>
                 <span aria-hidden>{items.length}</span>

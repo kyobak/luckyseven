@@ -1,10 +1,36 @@
-/* Workflower 화면 규칙: 밤색 내비·푸터로 감싼 밝은 화면, 한 개의 인디고 버튼, 반투명 보조 버튼, 둥근 카드, 가벼운 글자 굵기. */
+/* Workflower 화면 규칙: 밤색 내비·푸터로 감싼 밝은 화면, 한 개의 인디고 버튼, 반투명 보조 버튼, 테두리 있는 둥근 카드. */
+/* 글꼴은 팀이 준 Pretendard 1.3.9 정적 woff2(400·500·600·700)를 쓴다. */
+
 @font-face {
-  font-family: "Pretendard Variable";
-  font-weight: 45 920;
+  font-family: "Pretendard";
+  font-weight: 400;
   font-style: normal;
   font-display: swap;
-  src: url("/fonts/PretendardVariable.woff2") format("woff2-variations");
+  src: url("/fonts/Pretendard-Regular.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Pretendard";
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+  src: url("/fonts/Pretendard-Medium.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Pretendard";
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+  src: url("/fonts/Pretendard-SemiBold.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: "Pretendard";
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  src: url("/fonts/Pretendard-Bold.woff2") format("woff2");
 }
 
 :root {
@@ -25,8 +51,10 @@
   --tint-indigo: rgba(82, 102, 235, 0.1);
   --tint-grey: rgba(112, 115, 147, 0.1);
   --rule: rgba(195, 195, 204, 0.7);
+  --line: #e4e3ef;
+  --line-lavender: rgba(82, 102, 235, 0.18);
   --shadow-soft: 0 1px 2px rgba(40, 37, 59, 0.04), 0 8px 24px rgba(40, 37, 59, 0.05);
-  --font: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif;
+  --font: "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif;
 }
 
 * {
@@ -59,7 +87,7 @@ a {
 h1,
 h2,
 h3 {
-  font-weight: 480;
+  font-weight: 600;
   margin: 0;
 }
 
@@ -97,8 +125,8 @@ p {
 .wordmark {
   flex-shrink: 0;
   font-size: 22px;
-  font-weight: 480;
-  letter-spacing: 0.3px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
   text-decoration: none;
   color: var(--on-dark);
   display: inline-flex;
@@ -131,7 +159,7 @@ p {
   align-items: center;
   text-decoration: none;
   color: var(--on-dark);
-  font-weight: 420;
+  font-weight: 500;
   font-size: 15px;
   white-space: nowrap;
   flex-shrink: 0;
@@ -160,7 +188,7 @@ p {
 }
 
 .nav-user strong {
-  font-weight: 420;
+  font-weight: 500;
   font-size: 14px;
 }
 
@@ -181,7 +209,7 @@ p {
   gap: 8px;
   font-family: inherit;
   font-size: 16px;
-  font-weight: 420;
+  font-weight: 500;
   line-height: 1;
   cursor: pointer;
   text-decoration: none;
@@ -264,13 +292,14 @@ main {
 .page-head h1 {
   font-size: 36px;
   line-height: 1.15;
-  letter-spacing: 0.36px;
+  letter-spacing: -0.02em;
+  font-weight: 700;
 }
 
 .page-head p {
   color: var(--ink-secondary);
   font-size: 17px;
-  font-weight: 360;
+  font-weight: 400;
   margin-top: 10px;
   max-width: 640px;
 }
@@ -278,7 +307,7 @@ main {
 .eyebrow {
   text-transform: uppercase;
   font-size: 13px;
-  font-weight: 500;
+  font-weight: 600;
   letter-spacing: 0.28px;
   color: var(--ink-secondary);
   margin-bottom: 10px;
@@ -286,7 +315,7 @@ main {
 
 .section-title {
   font-size: 22px;
-  letter-spacing: 0.3px;
+  letter-spacing: -0.01em;
   margin-bottom: 16px;
 }
 
@@ -303,6 +332,7 @@ main {
   background: var(--lavender);
   border-radius: 12px;
   padding: 32px;
+  border: 1px solid var(--line-lavender);
 }
 
 .card-white {
@@ -310,21 +340,16 @@ main {
   border-radius: 12px;
   padding: 32px;
   box-shadow: var(--shadow-soft);
+  border: 1px solid var(--line);
 }
 
 .card h2,
 .card-white h2 {
   font-size: 22px;
-  letter-spacing: 0.3px;
+  letter-spacing: -0.01em;
   margin-bottom: 14px;
 }
 
-.card + .card,
-.card-white + .card,
-.card + .card-white,
-.card-white + .card-white {
-  margin-top: 20px;
-}
 
 .stack {
   display: flex;
@@ -361,7 +386,7 @@ main {
   background: var(--lavender);
   color: var(--ink-secondary);
   font-size: 13px;
-  font-weight: 420;
+  font-weight: 500;
   white-space: nowrap;
 }
 
@@ -506,6 +531,7 @@ main {
   align-items: center;
   gap: 16px;
   box-shadow: var(--shadow-soft);
+  border: 1px solid var(--line);
 }
 
 .row-main {
@@ -518,7 +544,7 @@ main {
 
 .row-title {
   font-size: 17px;
-  font-weight: 480;
+  font-weight: 600;
   text-decoration: none;
 }
 
@@ -540,7 +566,7 @@ main {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  font-weight: 360;
+  font-weight: 400;
   font-size: 17px;
   line-height: 1.45;
 }
@@ -567,19 +593,20 @@ main {
   padding: 40px;
   text-align: center;
   color: var(--ink-secondary);
+  border: 1px solid var(--line);
 }
 
 .empty strong {
   display: block;
   color: var(--ink);
-  font-weight: 480;
+  font-weight: 600;
   font-size: 18px;
   margin-bottom: 6px;
 }
 
 .empty-inline {
   color: var(--ink-secondary);
-  font-weight: 360;
+  font-weight: 400;
 }
 
 /* ─── 태스크 보드 ─── */
@@ -587,7 +614,7 @@ main {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 14px;
-  align-items: start;
+  align-items: stretch;
 }
 
 .board-col {
@@ -595,12 +622,13 @@ main {
   border-radius: 12px;
   padding: 16px;
   min-height: 200px;
+  border: 1px solid var(--line-lavender);
 }
 
 .board-col h2 {
   font-size: 15px;
-  font-weight: 500;
-  letter-spacing: 0.2px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
   display: flex;
   justify-content: space-between;
   margin-bottom: 12px;
@@ -608,7 +636,7 @@ main {
 
 .board-col h2 span {
   color: var(--ink-secondary);
-  font-weight: 420;
+  font-weight: 500;
 }
 
 .task-card {
@@ -619,10 +647,11 @@ main {
   flex-direction: column;
   gap: 8px;
   box-shadow: var(--shadow-soft);
+  border: 1px solid var(--line);
 }
 
 .task-card a {
-  font-weight: 480;
+  font-weight: 600;
   text-decoration: none;
   line-height: 1.3;
 }
@@ -658,7 +687,7 @@ main {
   color: var(--ink);
   font-family: inherit;
   font-size: 15px;
-  font-weight: 420;
+  font-weight: 500;
   cursor: pointer;
 }
 
@@ -669,7 +698,7 @@ main {
 
 .raw-text {
   white-space: pre-wrap;
-  font-weight: 360;
+  font-weight: 400;
   line-height: 1.6;
 }
 
@@ -702,6 +731,7 @@ main {
   background: var(--surface);
   border-radius: 10px;
   padding: 16px;
+  border: 1px solid var(--line);
 }
 
 .compare .eyebrow {
@@ -710,8 +740,8 @@ main {
 
 .verdict {
   font-size: 28px;
-  font-weight: 480;
-  letter-spacing: 0.4px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
 }
 
 .timeline {
@@ -742,11 +772,13 @@ main {
 /* ─── 진척도 ─── */
 .table {
   width: 100%;
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
   background: var(--surface);
   border-radius: 12px;
   overflow: hidden;
   box-shadow: var(--shadow-soft);
+  border: 1px solid var(--line);
 }
 
 .table th {
@@ -765,13 +797,18 @@ main {
   vertical-align: top;
 }
 
+.table tr:last-child th,
 .table tr:last-child td {
   border-bottom: none;
 }
 
+.table tbody th {
+  vertical-align: top;
+}
+
 .stat {
   font-size: 22px;
-  font-weight: 480;
+  font-weight: 700;
 }
 
 /* ─── 첫 화면 ─── */
@@ -811,14 +848,15 @@ main {
 .hero h1 {
   font-size: 56px;
   line-height: 1.1;
-  letter-spacing: 0.56px;
+  letter-spacing: -0.02em;
   max-width: 820px;
   margin: 0 auto;
+  font-weight: 700;
 }
 
 .hero p {
   font-size: 20px;
-  font-weight: 360;
+  font-weight: 400;
   color: var(--fog);
   max-width: 620px;
   margin: 22px auto 0;
@@ -838,14 +876,15 @@ main {
 .dark-section h2 {
   font-size: 40px;
   text-align: center;
-  letter-spacing: 0.4px;
+  letter-spacing: -0.02em;
   margin-bottom: 14px;
+  font-weight: 700;
 }
 
 .dark-section .lead {
   text-align: center;
   color: var(--fog);
-  font-weight: 360;
+  font-weight: 400;
   font-size: 18px;
   max-width: 620px;
   margin: 0 auto 48px;
@@ -868,6 +907,7 @@ main {
   display: flex;
   flex-direction: column;
   gap: 10px;
+  border: 1px solid rgba(237, 237, 243, 0.08);
 }
 
 .cycle .step {
@@ -879,12 +919,12 @@ main {
 
 .cycle h3 {
   font-size: 20px;
-  letter-spacing: 0.3px;
+  letter-spacing: -0.01em;
 }
 
 .cycle p {
   color: var(--fog);
-  font-weight: 360;
+  font-weight: 400;
   font-size: 15px;
   line-height: 1.45;
 }
@@ -902,14 +942,15 @@ main {
 .light-section h2 {
   font-size: 40px;
   text-align: center;
-  letter-spacing: 0.4px;
+  letter-spacing: -0.02em;
   margin-bottom: 14px;
+  font-weight: 700;
 }
 
 .light-section .lead {
   text-align: center;
   color: var(--ink-secondary);
-  font-weight: 360;
+  font-weight: 400;
   font-size: 18px;
   max-width: 640px;
   margin: 0 auto 48px;
@@ -917,13 +958,13 @@ main {
 
 .feature h3 {
   font-size: 24px;
-  letter-spacing: 0.4px;
+  letter-spacing: -0.01em;
   margin-bottom: 12px;
 }
 
 .feature p {
   color: var(--ink-secondary);
-  font-weight: 360;
+  font-weight: 400;
   font-size: 17px;
   line-height: 1.45;
 }
@@ -937,8 +978,8 @@ main {
 .quote blockquote {
   margin: 0;
   font-size: 26px;
-  font-weight: 480;
-  letter-spacing: 0.48px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
   line-height: 1.3;
 }
 
@@ -954,8 +995,9 @@ main {
 
 .closing h2 {
   font-size: 40px;
-  letter-spacing: 0.4px;
+  letter-spacing: -0.02em;
   margin-bottom: 28px;
+  font-weight: 700;
 }
 
 /* ─── 푸터 ─── */
@@ -978,7 +1020,7 @@ main {
 
 .site-footer strong {
   color: var(--on-dark);
-  font-weight: 420;
+  font-weight: 500;
 }
 
 /* ─── 로그인·가입 ─── */
@@ -995,17 +1037,19 @@ main {
   border-radius: 12px;
   padding: 40px;
   box-shadow: var(--shadow-soft);
+  border: 1px solid var(--line);
 }
 
 .auth-card h1 {
   font-size: 30px;
-  letter-spacing: 0.4px;
+  letter-spacing: -0.02em;
   margin-bottom: 8px;
+  font-weight: 700;
 }
 
 .auth-card .sub {
   color: var(--ink-secondary);
-  font-weight: 360;
+  font-weight: 400;
   margin-bottom: 28px;
 }
 
