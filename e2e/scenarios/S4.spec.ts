@@ -1,25 +1,26 @@
 import { test, expect } from '@playwright/test';
 
-test('S4: 전달자의 질문 집중 구간 확인 및 설명 개선 업데이트', async ({ page }) => {
+test('S4: 질문이 모인 부분을 확인하고 설명을 고쳐서 다시 공유하기', async ({ page }) => {
   await page.goto('/');
 
-  // 1. 목록에서 '신규 알림 기능 명세 및 운영 절차' 문서를 클릭하고 상단의 '전달자 분석 뷰' 탭을 클릭한다
-  await page.getByText('신규 알림 기능 명세 및 운영 절차').first().click();
-  await page.getByRole('tab', { name: '전달자 분석 뷰' }).click();
+  // 1. 목록에서 '가을 팝업 부스 운영 기획 및 진행 안내'를 누르고 상단의 '질문 모음 보기' 탭을 누른다
+  await page.getByText('가을 팝업 부스 운영 기획 및 진행 안내').first().click();
+  await page.getByRole('tab', { name: '질문 모음 보기' }).click();
 
-  // 2. 질문 집중 구간 알림 카드에서 '실패 시 재시도 규칙' 항목의 '설명 개선하기' 버튼을 클릭한다
-  await page.getByRole('button', { name: '설명 개선하기' }).first().click();
+  // 2. 질문이 모인 '대기 인원 안내 방식' 카드에서 '내용 고치기' 버튼을 누른다
+  await page.getByRole('button', { name: '내용 고치기' }).first().click();
 
-  // 3. 개선 내용 입력란에 수정 내용을 입력한다
+  // 3. 수정 입력칸에 고친 설명을 입력한다
   await page
-    .getByLabel('개선 내용')
-    .fill('3회 재시도 실패 시 즉시 운영 담당자에게 슬랙 알림을 발송함');
+    .getByLabel('수정 내용')
+    .fill('대기 인원이 20명을 넘거나 비가 오면 모바일 호출로 안내합니다.');
 
-  // 4. '변경사항 반영 및 재공유' 버튼을 클릭한다
-  await page.getByRole('button', { name: '변경사항 반영 및 재공유' }).click();
+  // 4. '고친 내용 반영하기' 버튼을 누른다
+  await page.getByRole('button', { name: '고친 내용 반영하기' }).click();
 
-  // Expected: 문서 상단에 '최신 합의 반영됨 (v2)' 버전 배지가 표시되고, 수정된 설명 문구와 '미해결 질문 0건' 상태가 노출된다
-  await expect(page.getByText('최신 합의 반영됨 (v2)')).toBeVisible();
-  await expect(page.getByText('3회 재시도 실패 시 즉시 운영 담당자에게 슬랙 알림을 발송함')).toBeVisible();
-  await expect(page.getByText('미해결 질문 0건')).toBeVisible();
+  // Expected: 화면 상단에 '수정 완료' 표시가 나타나고, 바뀐 설명 문구가 화면에 보인다
+  await expect(page.getByText('수정 완료')).toBeVisible();
+  await expect(
+    page.getByText('대기 인원이 20명을 넘거나 비가 오면 모바일 호출로 안내합니다.')
+  ).toBeVisible();
 });
