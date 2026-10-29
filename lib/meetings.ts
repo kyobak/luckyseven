@@ -7,7 +7,7 @@ import type { MeetingSummary } from "./types"
 const MAX_MEETING_CHARS = 12_000
 
 export type Member = { id: number; name: string; role: string }
-type OpenDecision = { id: number; text: string; task_id: number; task_title: string }
+export type OpenDecision = { id: number; text: string; task_id: number; task_title: string }
 
 type ParsedTodo = {
   title: string
@@ -26,7 +26,7 @@ type ParsedChange = {
   done_criteria: string
 }
 
-const SYSTEM_PROMPT = `너는 팀 프로젝트 회의를 정리해 업무로 연결하는 도우미야.
+export const SYSTEM_PROMPT = `너는 팀 프로젝트 회의를 정리해 업무로 연결하는 도우미야.
 회의 대화에 실제로 나온 내용만 정리하고, 없는 내용을 지어내지 마.
 문구는 회의 대화의 표현을 최대한 그대로 써. 예를 들어 '신고 카테고리'를 '신고 유형'처럼 다른 말로 바꾸지 마.
 반드시 JSON 객체 하나만 출력해.`
@@ -35,7 +35,7 @@ function normalize(s: string) {
   return s.replace(/\s+/g, "").toLowerCase()
 }
 
-function buildPrompt(title: string, date: string, raw: string, members: Member[], open: OpenDecision[]) {
+export function buildPrompt(title: string, date: string, raw: string, members: Member[], open: OpenDecision[]) {
   const memberLine = members.map((m) => `${m.name}(${m.role === "leader" ? "팀장" : "팀원"})`).join(", ")
   const openLines = open.length
     ? open.map((d) => `- [${d.id}] ${d.text} (연결된 할 일: ${d.task_title})`).join("\n")
@@ -55,7 +55,7 @@ ${clip(raw, MAX_MEETING_CHARS)}
 아래 형식의 JSON으로 답해.
 {
   "decisions": ["이번 회의에서 정한 결정 문장"],
-  "todos": [{"title": "할 일 이름(짧게, 회의 표현 그대로)", "detail": "무엇을 하는지 한 문장", "assignee": "담당 팀원 이름 또는 null", "due_date": "YYYY-MM-DD 또는 null", "done_criteria": "끝났다고 볼 수 있는 조건 한 문장 또는 null", "decision": "이 할 일이 나온 결정 문장(decisions 중 하나) 또는 null"}],
+  "todos": [{"title": "할 일 이름(짧게, 회의 표현 그대로)", "detail": "무엇을 하는지 한 문장", "assignee": "담당 팀원 이름 또는 null", "due_date": "YYYY-MM-DD 또는 null", "done_criteria": "끝났다고 볼 수 있는 조건 한 문장 또는 null", "decision_index": 이 할 일이 나온 결정의 decisions 안 순서(0부터) 또는 null}],
   "open_questions": ["아직 정하지 못한 것"],
   "terms": [{"term": "용어", "meaning": "처음 보는 사람도 알 수 있는 풀이"}],
   "changes": [{"decision_id": 이전 결정 번호, "new_decision": "바뀐 결정 문장", "task_title": "바뀐 결정에 맞춘 할 일 이름", "task_description": "바뀐 할 일 설명 한 문장", "done_criteria": "바뀐 완료 조건 한 문장"}]
@@ -67,7 +67,8 @@ ${clip(raw, MAX_MEETING_CHARS)}
 - due_date는 대화에 마감이 나올 때만 쓰고, 아니면 null.
 - changes에는 이번 회의가 위 '이전 결정'을 분명히 뒤집거나 바꾼 경우만 넣어. 관련만 있고 바뀌지 않았으면 넣지 마.
 - 이전 결정이 바뀌어서 고쳐야 하는 할 일은 todos에 넣지 말고 changes에만 넣어.
-- terms에는 처음 보는 사람이 헷갈릴 만한 용어만 넣고, 없으면 빈 배열로 둬.`
+- terms에는 처음 보는 사람이 헷갈릴 만한 용어만 넣고, 없으면 빈 배열로 둬.
+- 응답이 길어지지 않게 detail·done_criteria·task_description은 40자 안쪽 한 문장으로 쓰고, 결정 문장을 todos에 다시 적지 말고 decision_index로 가리켜.`
 }
 
 // AI 응답을 검사해 쓸 수 있는 값만 남긴다. 단위 테스트에서도 쓴다.
@@ -89,7 +90,8 @@ export function parseResult(raw: unknown, openIds: Set<number>) {
         assignee: asString(o.assignee, 60),
         due_date: due && isIsoDate(due) ? due : null,
         done_criteria: asString(o.done_criteria),
-        decision: asString(o.decision),
+        // 결정 문장을 되풀이하지 않도록 순서(decision_index)로 받는다. 예전 형식(decision 문장)도 받는다.
+        decision: typeof o.decision_index === "number" ? decisions[o.decision_index] ?? null : asString(o.decision),
       }
     })
     .filter((t): t is ParsedTodo => !!t)
@@ -167,7 +169,9 @@ export async function processMeeting(meetingId: number, teamId: number, actorId:
       model: MODEL_FAST,
       system: SYSTEM_PROMPT,
       user: buildPrompt(meeting.title, meeting.meeting_date, meeting.raw_text, members, open),
-      maxTokens: 2000,
+      // 긴 회의는 추론에만 2,000토큰 가까이 쓰여 답이 잘렸다(2026-10-30 재현). 넉넉히 잡고, 잘리면 chatJson이 두 배로 다시 묻는다.
+      maxTokens: 8000,
+      timeoutMs: 90_000,
     })
     parsed = parseResult(raw, new Set(open.map((d) => d.id)))
   } catch (err) {

@@ -3,8 +3,8 @@ import { AiError, aiErrorMessage, chatJson } from "@/lib/ai"
 
 const opts = { model: "anthropic/claude-haiku-5.5", system: "s", user: "u", maxTokens: 10 }
 
-function reply(content: string, status = 200) {
-  return new Response(JSON.stringify({ choices: [{ message: { content } }] }), { status })
+function reply(content: unknown, status = 200, finish_reason = "stop") {
+  return new Response(JSON.stringify({ choices: [{ finish_reason, message: { content } }] }), { status })
 }
 
 describe("chatJson: AI Gateway 응답 처리", () => {
@@ -29,7 +29,7 @@ describe("chatJson: AI Gateway 응답 처리", () => {
   })
 
   it("JSON이 아니면 한 번만 다시 묻고, 그래도 아니면 실패로 알린다", async () => {
-    const fetchMock = vi.fn().mockResolvedValue(reply("정리할 수 없어요"))
+    const fetchMock = vi.fn().mockImplementation(async () => reply("정리할 수 없어요"))
     vi.stubGlobal("fetch", fetchMock)
     await expect(chatJson(opts)).rejects.toMatchObject({ kind: "bad_output" })
     expect(fetchMock).toHaveBeenCalledTimes(2)
@@ -53,6 +53,30 @@ describe("chatJson: AI Gateway 응답 처리", () => {
     vi.stubGlobal("fetch", budget)
     await expect(chatJson(opts)).rejects.toMatchObject({ kind: "budget" })
     expect(budget).toHaveBeenCalledTimes(1)
+  })
+
+  it("한도에 걸려 잘린 응답(finish_reason=length)은 한도를 두 배로 늘려 한 번 다시 묻는다", async () => {
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce(reply('{"decisions": ["로그인은 카카오', 200, "length"))
+      .mockResolvedValueOnce(reply('{"decisions": ["로그인은 카카오 OAuth만 쓴다"]}'))
+    vi.stubGlobal("fetch", fetchMock)
+    await expect(chatJson({ ...opts, maxTokens: 8000 })).resolves.toEqual({ decisions: ["로그인은 카카오 OAuth만 쓴다"] })
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body).max_tokens).toBe(8000)
+    expect(JSON.parse(fetchMock.mock.calls[1][1].body).max_tokens).toBe(16000)
+  })
+
+  it("늘려도 또 잘리면 '응답이 끊겼어요'로 알린다", async () => {
+    const fetchMock = vi.fn().mockImplementation(async () => reply('{"decisions": [', 200, "length"))
+    vi.stubGlobal("fetch", fetchMock)
+    await expect(chatJson({ ...opts, maxTokens: 8000 })).rejects.toMatchObject({ kind: "truncated" })
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    expect(aiErrorMessage(new AiError("truncated", ""))).toContain("끊겼어요")
+  })
+
+  it("content가 텍스트 조각 배열로 와도 이어 붙여 읽는다", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(reply([{ type: "text", text: '{"ok":' }, { type: "text", text: "true}" }])))
+    await expect(chatJson(opts)).resolves.toEqual({ ok: true })
   })
 
   it("사용자에게 보여 줄 안내 문구를 고른다", () => {

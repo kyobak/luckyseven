@@ -24,6 +24,21 @@ describe("parseResult: AI 회의 정리 응답 검사", () => {
     expect(r.terms[0].term).toBe("신고 카테고리")
   })
 
+  it("할 일의 출처 결정은 decision_index로 받아 결정 문장을 되풀이하지 않는다", () => {
+    const r = parseResult(
+      {
+        decisions: ["로그인은 카카오 OAuth만 쓴다", "사진은 가로 1080픽셀로 줄인다"],
+        todos: [
+          { title: "사진 압축", decision_index: 1 },
+          { title: "범위 밖", decision_index: 5 },
+          { title: "예전 형식", decision: "로그인은 카카오 OAuth만 쓴다" },
+        ],
+      },
+      new Set(),
+    )
+    expect(r.todos.map((t) => t.decision)).toEqual(["사진은 가로 1080픽셀로 줄인다", null, "로그인은 카카오 OAuth만 쓴다"])
+  })
+
   it("형식이 틀린 마감일은 버려서 '확인 필요'로 남게 한다", () => {
     const r = parseResult({ todos: [{ title: "관리자 목록", due_date: "11월 10일" }, { title: "후기", due_date: "2026-02-30" }] }, new Set())
     expect(r.todos.map((t) => t.due_date)).toEqual([null, null])

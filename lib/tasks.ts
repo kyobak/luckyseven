@@ -57,7 +57,7 @@ ${members.map((m) => `- ${m.name}, ${m.role === "leader" ? "팀장" : "팀원"},
 
 담당자 한 명과 마감일을 제안해. 형식:
 {"assignee": "팀원 이름", "due_date": "YYYY-MM-DD", "reason": "이 사람과 날짜를 고른 근거 한두 문장"}`,
-    maxTokens: 400,
+    maxTokens: 2000,
   })
   const o = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>
   const name = asString(o.assignee, 60)
@@ -89,7 +89,7 @@ ${clip(prBody, 6000)}
 
 판정은 "충족", "일부 충족", "불일치" 중 하나야. 형식:
 {"verdict": "충족", "reasons": ["근거 문장(PR 설명과 결정·완료 조건을 함께 언급)", "..."]}`,
-    maxTokens: 700,
+    maxTokens: 4000,
   })
   const o = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>
   const verdict = asString(o.verdict, 10)
@@ -115,7 +115,7 @@ export async function draftChange(task: TaskRow, oldDecision: string, newDecisio
 지금 완료 조건: ${task.done_criteria || "없음"}
 
 형식: {"task_title": "바뀐 할 일 이름", "task_description": "바뀐 설명 한 문장", "done_criteria": "바뀐 완료 조건 한 문장"}`,
-    maxTokens: 400,
+    maxTokens: 2000,
   })
   const o = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>
   return {
