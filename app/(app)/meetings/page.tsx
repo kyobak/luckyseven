@@ -68,7 +68,7 @@ export default async function MeetingsPage() {
       ) : (
         <div className="empty">
           <strong>아직 올린 회의가 없어요</strong>
-          <p>'회의 올리기'를 눌러 지난 회의 대화를 붙여 넣으면 정리된 문서와 할 일이 만들어져요.</p>
+          <p>‘회의 올리기’를 눌러 지난 회의 대화를 붙여 넣으면 정리된 문서와 할 일이 만들어져요.</p>
         </div>
       )}
     </>

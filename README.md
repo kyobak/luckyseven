@@ -16,7 +16,7 @@ SUMTECH 2026 루프톤 7팀(럭키세븐) 프로젝트예요. 문제정의와 �
 | 인증 | 이메일·비밀번호(bcrypt 해시), DB 세션 + httpOnly 쿠키 |
 | AI | Vercel AI Gateway(OpenAI 호환 API). 정리형은 `anthropic/claude-haiku-5.5`, 검수는 `anthropic/claude-sonnet-5.5` |
 | 배포 | Vercel + Postgres(무료 등급) |
-| 테스트 | Playwright 흐름 E2E(`e2e/`), GitHub Actions(`checks`, `scenarios`) |
+| 테스트 | Vitest 단위 테스트(`tests/`), Playwright 흐름 E2E(`e2e/`), GitHub Actions(`checks`: 린트·타입·단위 테스트·빌드, `scenarios`: docker 흐름 E2E) |
 
 ## 설치·실행
 
@@ -30,7 +30,7 @@ docker compose down -v
 docker compose up -d --build
 ```
 
-`http://localhost:3000`에서 열리고, `http://localhost:3000/__health`가 `{"releaseId": ...}`를 돌려주면 준비된 거예요. 빈 DB에서 시드 계정(팀장 `leader@example.com`, 팀원 `member@example.com`, 비밀번호 `loopthon-2026`, 로컬 전용)과 '1차 기능 회의'가 만들어져요. AI 기능까지 쓰려면 실행 전에 셸에 `AI_GATEWAY_API_KEY`를 넣어 두세요.
+`http://localhost:3000`에서 열리고, `http://localhost:3000/__health`가 `{"releaseId": ...}`를 돌려주면 준비된 거예요. 빈 DB에서 시드 계정(팀원 `member@example.com`, 팀장 `leader@example.com`, 비밀번호 `loopthon-2026`, 로컬 전용)과 '1차 기능 회의'가 만들어져요. 시드 계정은 이메일 인증 없이 로그인 화면에서 바로 들어가져요. AI 기능까지 쓰려면 실행 전에 셸에 `AI_GATEWAY_API_KEY`를 넣어 두세요.
 
 **개발 서버로 실행**
 
@@ -39,7 +39,9 @@ docker compose up -d --build
 
 **검사**
 
+- `npm run lint`: ESLint(Next.js 권장 규칙)
 - `npm run typecheck`: 타입 검사
+- `npm test`: 핵심 로직 단위 테스트(`tests/`, Vitest) — AI 응답 해석·재시도, 담당자 이름 매칭, 마감일 검사, 결정 변경 판정, 깃허브 연동, DB 연결 설정
 - `npm run build`: 프로덕션 빌드
 - 흐름 E2E: 앱을 띄운 뒤 `e2e` 폴더에서 `npm install`, `npx playwright install chromium`, `npx playwright test`
 
@@ -50,8 +52,8 @@ docker compose up -d --build
 | `DATABASE_URL` | Postgres 연결 주소 | `docker-compose.yml`(로컬 docker), 로컬 `.env.local`, Vercel 환경변수 |
 | `RELEASE_ID` | 배포된 버전(commit) 표시, `/__health` 응답에 사용. Vercel에서는 `VERCEL_GIT_COMMIT_SHA`를 대신 써요 | docker 빌드 인자·CI |
 | `AI_GATEWAY_API_KEY` | 서비스 AI 기능용 키. 서버만 읽어요 | 로컬 `.env.local`, Vercel 환경변수, GitHub Secrets |
-| `SEED_USER_EMAIL`, `SEED_USER_PASSWORD` | 로컬 docker 시드 계정(팀장). E2E가 이 계정으로 로그인 | `docker-compose.yml` (값을 직접 적음) |
-| `SEED_MEMBER_EMAIL`, `SEED_MEMBER_PASSWORD` | 로컬 docker 시드 계정(팀원). `e2e/env.ts` 기본값과 같은 값 | `docker-compose.yml` (값을 직접 적음) |
+| `SEED_USER_EMAIL`, `SEED_USER_PASSWORD` | 로컬 docker 시드 계정, 역할 '팀원'. 모든 흐름 E2E가 이 계정으로 로그인하고, 주최 측 실행은 이 값을 `E2E_USER_*`로 넘겨요 | `docker-compose.yml` (값을 직접 적음) |
+| `SEED_LEADER_EMAIL`, `SEED_LEADER_PASSWORD` | 로컬 docker 시드 계정, 역할 '팀장'. S4·S5의 두 번째 창이 로그인. `e2e/env.ts`의 `E2E_LEADER_*` 기본값과 같은 값 | `docker-compose.yml` (값을 직접 적음) |
 | `GITHUB_TOKEN`, `GITHUB_REPO` | 깃허브 이슈 생성·assign(F5). 토큰은 이 저장소의 Issues 읽기·쓰기 권한이 필요하고, 저장소는 `owner/repo`(또는 저장소 주소). 담당자 지정은 회원가입 때 넣은 깃허브 아이디가 저장소 협업자일 때만 돼요. 없으면 앱 안의 이슈로만 관리 | Vercel 환경변수만 (저장소에 넣지 않음) |
 | `AI_MODEL_FAST`, `AI_MODEL_REVIEW` | 모델을 바꿀 때만(선택) | Vercel 환경변수 |
 
@@ -79,6 +81,14 @@ docker compose up -d --build
 ### 로그인과 역할
 
 로그인이 필요하다. 할당, 수락, 검수, 승인이 모두 "누가"를 기준으로 동작하기 때문이다. 역할은 **팀장**과 **팀원** 두 가지다.
+
+**회원가입·로그인(실제 인증)**
+
+- 회원가입(`/signup`): 이름·이메일·비밀번호(8자 이상)를 받아 비밀번호는 bcrypt 해시로만 저장한다. 팀장은 팀을 만들고, 팀원은 초대 코드로 들어온다. 가입하면 바로 로그인된다.
+- 로그인(`/login`): 이메일·비밀번호를 DB의 해시와 대조해 맞을 때만 세션을 만든다. 세션은 DB(`sessions`)에 해시로 저장하고 브라우저에는 httpOnly 쿠키로만 준다(14일). 틀리면 어느 쪽이 틀렸는지 밝히지 않고 이유를 보여 준다. 로그아웃하면 세션을 지운다.
+- 접근 제한: 로그인이 필요한 화면은 서버에서 세션을 확인하고 없으면 `/login`으로 보낸다. 모든 서버 동작은 사용자의 팀과 역할을 다시 검사한다(다른 팀 자료는 404).
+- 시드 계정: docker로 뜰 때 만드는 로컬 전용 계정(`docker-compose.yml`의 `SEED_USER_*` = 팀원, `SEED_LEADER_*` = 팀장)은 이메일 인증 없이 로그인 화면에서 바로 들어간다. 흐름 E2E는 첫 화면의 '로그인'을 눌러 이 계정으로 로그인한다.
+- 코드: `lib/auth.ts`(세션), `app/actions/auth.ts`(가입·로그인·로그아웃), `app/login`, `app/signup`.
 
 | 할 수 있는 일 | 팀장 | 팀원 |
 | --- | --- | --- |
@@ -109,7 +119,7 @@ docker compose up -d --build
 | F3 정리된 문서 | 회의별 문서, 팀 최신 문서 | 팀 전체 | 시스템 | 메모리가 없으면 '아직 정리된 회의가 없어요' 안내 |
 | F4 태스크 할당 | 태스크, 출처 결정, 담당자, 마감일, 상태, AI 제안과 근거 | 팀 전체 | 확정은 팀장, 수락은 담당 팀원 | 담당자·마감일이 비면 '확인 필요'로 두고 할당하지 않음 |
 | F5 이슈 연동 | 이슈 번호, 담당자, 깃허브 연동 상태·링크, 팀원별 깃허브 아이디('내 정보'에서 본인만 수정) | 팀 전체 | 담당 팀원, 팀장 | 저장소가 연결되지 않았거나 깃허브 호출이 실패하면 앱 안의 이슈로 만들고 '깃허브 미연결'·'다시 보내기' 표시 |
-| F6 수행 검수 | PR 링크, PR 설명, AI 판정·근거, 최종 확인자 | 팀 전체 | 검수 요청은 담당자, 최종 확인은 근거를 본 팀장·팀원(PR을 올린 본인 포함) | PR 설명이 비면 검수하지 않음, AI 실패 시 판정 없이 사람이 검수 |
+| F6 수행 검수 | PR 링크, PR 설명, AI 판정·근거, 최종 확인자 | 팀 전체 | 검수 요청은 담당 팀원(또는 팀장), 최종 확인은 근거를 본 팀장·팀원(PR을 올린 본인 포함) | PR 설명이 비면 검수하지 않음, AI 실패 시 판정 없이 사람이 검수 |
 | F9 결정 변경 | 이전·새 결정, 태스크 수정안, 제안자, 승인자 | 팀 전체 | 제안은 팀장·팀원, 승인은 팀장 | 승인 전에는 기존 태스크 내용 유지 |
 
 완료 조건은 [docs/problem.yaml](docs/problem.yaml)의 `features[].done`에 있다.
@@ -141,6 +151,8 @@ Workflower는 AI를 사용한다. 회의 내용을 구조화하고, 태스크를
 
 - 모델 선택 이유: 정리형 작업은 단가가 가장 낮은 Haiku(100만 토큰당 입력 $0.10, 출력 $0.50)로 충분하다고 보고, 판단이 필요한 검수만 Sonnet(입력 $2.00, 출력 $10.00)을 쓴다. Haiku 결과가 부정확하면 해당 기능만 Sonnet으로 올린다.
 - 키: 서버가 환경변수 `AI_GATEWAY_API_KEY`에서만 읽는다. 저장소에는 이름만 남긴다(`.env.example`).
+- 보내는 내용: 회의 대화(F2·F9), 할 일과 팀원 이름(F4), PR 설명과 회의 결정·완료 조건(F6)만 보낸다. 회의 올리기와 PR 연결 화면에 AI로 보내진다는 안내와 민감한 정보를 빼 달라는 문구를 보여 준다.
+- 횟수 제한: AI 호출은 10분에 한 사람당 20번, 한 팀당 60번까지 받는다. 넘으면 이유를 보여 주고 잠시 멈춘다. 로그인은 같은 이메일로 10분에 10번 넘게 틀리면 잠시 막는다(`lib/rate-limit.ts`).
 - 예산 관리: 입력은 회의 1건 기준으로 자르고 출력 길이를 제한한다. 재시도는 1번까지만 한다. 사용액은 대시보드 자료 → API 키에서 확인한다.
 - 처리 시점: 회의 '올리기'는 AI 정리(F2)와 결정 변경 확인(F9)이 끝난 뒤 응답한다. 그래서 회의 목록에 새 회의가 보이면 태스크 보드에도 '결정 변경됨'이 이미 반영되어 있다.
 - 실패 처리: 키가 없거나, 예산이 부족하거나, 응답이 늦거나 실패하면 원문은 저장하고 'AI 정리 다시 시도' 버튼을 보여 준다. 키가 비어 있어도 앱은 정상적으로 뜬다.

@@ -44,7 +44,7 @@ export default async function SettingsPage() {
         <section className="card" aria-labelledby="me-invite">
           <h2 id="me-invite">팀원 초대</h2>
           <p className="muted" style={{ marginBottom: 12 }}>
-            팀원은 회원가입할 때 '초대 코드로 참여'를 고르고 이 코드를 입력해요.
+            팀원은 회원가입할 때 ‘초대 코드로 참여’를 고르고 이 코드를 입력해요.
           </p>
           <p className="verdict" style={{ letterSpacing: 2 }}>
             {user.inviteCode}

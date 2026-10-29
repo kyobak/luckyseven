@@ -15,7 +15,7 @@ export function databaseUrl(): string | undefined {
 
 // sslmode=require는 libpq와 같게 "암호화는 하되 인증서 체인은 검증하지 않음"으로 맞춘다.
 // pg는 require를 체인 검증까지 하는 것으로 해석해, 자체 CA를 쓰는 호스팅 DB(Supabase 등)에서 연결이 거절된다.
-function poolConfig(raw: string): PoolConfig {
+export function poolConfig(raw: string): PoolConfig {
   let url: URL
   try {
     url = new URL(raw)

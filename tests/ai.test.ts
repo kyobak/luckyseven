@@ -1,0 +1,62 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { AiError, aiErrorMessage, chatJson } from "@/lib/ai"
+
+const opts = { model: "anthropic/claude-haiku-5.5", system: "s", user: "u", maxTokens: 10 }
+
+function reply(content: string, status = 200) {
+  return new Response(JSON.stringify({ choices: [{ message: { content } }] }), { status })
+}
+
+describe("chatJson: AI Gateway 응답 처리", () => {
+  beforeEach(() => vi.stubEnv("AI_GATEWAY_API_KEY", "test-key"))
+  afterEach(() => {
+    vi.unstubAllEnvs()
+    vi.unstubAllGlobals()
+  })
+
+  it("코드 블록으로 감싼 JSON도 읽는다", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(reply('```json\n{"verdict":"충족"}\n```')))
+    await expect(chatJson(opts)).resolves.toEqual({ verdict: "충족" })
+  })
+
+  it("키는 Authorization 헤더로만 보내고 요청 본문에 넣지 않는다", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(reply("{}"))
+    vi.stubGlobal("fetch", fetchMock)
+    await chatJson(opts)
+    const [, init] = fetchMock.mock.calls[0]
+    expect(init.headers.Authorization).toBe("Bearer test-key")
+    expect(init.body).not.toContain("test-key")
+  })
+
+  it("JSON이 아니면 한 번만 다시 묻고, 그래도 아니면 실패로 알린다", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(reply("정리할 수 없어요"))
+    vi.stubGlobal("fetch", fetchMock)
+    await expect(chatJson(opts)).rejects.toMatchObject({ kind: "bad_output" })
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+  })
+
+  it("키가 없으면 호출하지 않고 이유를 알린다", async () => {
+    vi.stubEnv("AI_GATEWAY_API_KEY", "")
+    const fetchMock = vi.fn()
+    vi.stubGlobal("fetch", fetchMock)
+    await expect(chatJson(opts)).rejects.toMatchObject({ kind: "no_key" })
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it("거절·예산 부족은 다시 시도하지 않는다", async () => {
+    const denied = vi.fn().mockResolvedValue(new Response("", { status: 401 }))
+    vi.stubGlobal("fetch", denied)
+    await expect(chatJson(opts)).rejects.toMatchObject({ kind: "denied" })
+    expect(denied).toHaveBeenCalledTimes(1)
+
+    const budget = vi.fn().mockResolvedValue(new Response("", { status: 429 }))
+    vi.stubGlobal("fetch", budget)
+    await expect(chatJson(opts)).rejects.toMatchObject({ kind: "budget" })
+    expect(budget).toHaveBeenCalledTimes(1)
+  })
+
+  it("사용자에게 보여 줄 안내 문구를 고른다", () => {
+    expect(aiErrorMessage(new AiError("no_key", ""))).toContain("AI_GATEWAY_API_KEY")
+    expect(aiErrorMessage(new Error("x"))).toContain("다시 시도")
+  })
+})

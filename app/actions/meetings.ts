@@ -5,6 +5,7 @@ import { requireUser } from "@/lib/auth"
 import { query, queryOne } from "@/lib/db"
 import { formString, isIsoDate, todayInSeoul } from "@/lib/format"
 import { processMeeting } from "@/lib/meetings"
+import { takeAiQuota } from "@/lib/rate-limit"
 import type { ActionResult } from "@/lib/types"
 
 const MAX_TEXT = 20_000
@@ -21,6 +22,8 @@ export async function createMeeting(_prev: ActionResult | null, form: FormData):
   if (!content) return { ok: false, message: "회의 내용을 붙여 넣어 주세요." }
   if (content.length > MAX_TEXT) return { ok: false, message: `회의 내용은 ${MAX_TEXT.toLocaleString()}자까지 올릴 수 있어요.` }
   if (!isIsoDate(date)) return { ok: false, message: "회의 날짜를 확인해 주세요." }
+  const blocked = await takeAiQuota(user)
+  if (blocked) return { ok: false, message: blocked }
 
   const meeting = await queryOne<{ id: number }>(
     `INSERT INTO meetings (team_id, title, meeting_date, raw_text, uploaded_by)
@@ -39,6 +42,8 @@ export async function createMeeting(_prev: ActionResult | null, form: FormData):
 
 export async function retryMeeting(meetingId: number, _prev: ActionResult | null): Promise<ActionResult> {
   const user = await requireUser()
+  const blocked = await takeAiQuota(user)
+  if (blocked) return { ok: false, message: blocked }
   // 실패한 회의만 다시 정리해 같은 할 일이 두 번 만들어지지 않게 한다.
   const updated = await query(
     "UPDATE meetings SET ai_status = 'pending' WHERE id = $1 AND team_id = $2 AND ai_status = 'failed' RETURNING id",

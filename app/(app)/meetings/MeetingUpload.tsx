@@ -59,6 +59,11 @@ export function MeetingUpload({ today, children }: { today: string; children: Re
               <textarea id="content" name="content" className="textarea" rows={10} maxLength={20000} required />
               <span className="hint">카카오톡·디스코드 대화나 회의 메모를 그대로 붙여 넣어요. 최대 20,000자.</span>
             </div>
+            {/* 기획서 리스크 "회의 내용에 개인적인 이야기가 섞임"에 대한 안내 */}
+            <p className="form-note" role="note">
+              올린 회의 내용은 정리를 위해 Vercel AI Gateway를 거쳐 AI 모델로 보내지고, 정리 결과는 우리 팀 안에서만 보여요. 개인적인 이야기나 연락처 같은
+              민감한 정보는 빼고 올려 주세요.
+            </p>
           </ActionForm>
         </section>
       ) : null}

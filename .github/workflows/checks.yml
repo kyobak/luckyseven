@@ -1,4 +1,4 @@
-# 타입 검사와 프로덕션 빌드. 모든 push와 PR에서 돈다(AI 예산을 쓰지 않는다).
+# 린트·타입 검사·단위 테스트·프로덕션 빌드. 모든 push와 PR에서 돈다(AI 예산을 쓰지 않는다).
 name: checks
 
 on:
@@ -16,7 +16,11 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci --no-audit --no-fund
+      - name: Lint
+        run: npm run lint
       - name: Type check
         run: npm run typecheck
+      - name: Unit tests
+        run: npm test
       - name: Build
         run: npm run build

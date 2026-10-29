@@ -32,7 +32,7 @@ export default async function ReviewsPage() {
       ) : (
         <div className="empty">
           <strong>검수를 기다리는 태스크가 없어요</strong>
-          <p>담당 팀원이 태스크에서 'PR 연결'을 하면 여기에 모여요.</p>
+          <p>담당 팀원이 태스크에서 ‘PR 연결’을 하면 여기에 모여요.</p>
         </div>
       )}
     </>

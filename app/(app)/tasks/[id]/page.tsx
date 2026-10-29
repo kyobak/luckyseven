@@ -192,7 +192,7 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
                   </ActionForm>
                 </div>
               ) : (
-                <p className="muted">팀장이 담당과 마감을 확정하면 담당 팀원의 '내 업무'에 떠요.</p>
+                <p className="muted">팀장이 담당과 마감을 확정하면 담당 팀원의 ‘내 업무’에 떠요.</p>
               )}
             </section>
           ) : null}
@@ -274,7 +274,9 @@ export default async function TaskPage({ params }: { params: Promise<{ id: strin
                   <div className="field">
                     <label htmlFor="prBody">PR 설명</label>
                     <textarea id="prBody" name="prBody" className="textarea" rows={8} maxLength={10000} required />
-                    <span className="hint">무엇을 바꿨고 어떻게 확인하는지 PR 본문을 그대로 붙여 넣어요.</span>
+                    <span className="hint">
+                      무엇을 바꿨고 어떻게 확인하는지 PR 본문을 그대로 붙여 넣어요. 검수를 위해 PR 설명과 태스크의 회의 결정이 AI 모델로 보내져요.
+                    </span>
                   </div>
                 </ActionForm>
               </Reveal>

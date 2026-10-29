@@ -6,7 +6,7 @@ import type { MeetingSummary } from "./types"
 
 const MAX_MEETING_CHARS = 12_000
 
-type Member = { id: number; name: string; role: string }
+export type Member = { id: number; name: string; role: string }
 type OpenDecision = { id: number; text: string; task_id: number; task_title: string }
 
 type ParsedTodo = {
@@ -70,7 +70,8 @@ ${clip(raw, MAX_MEETING_CHARS)}
 - terms에는 처음 보는 사람이 헷갈릴 만한 용어만 넣고, 없으면 빈 배열로 둬.`
 }
 
-function parseResult(raw: unknown, openIds: Set<number>) {
+// AI 응답을 검사해 쓸 수 있는 값만 남긴다. 단위 테스트에서도 쓴다.
+export function parseResult(raw: unknown, openIds: Set<number>) {
   const obj = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>
   const decisions = asArray(obj.decisions)
     .map((d) => asString(d))
@@ -125,7 +126,7 @@ function parseResult(raw: unknown, openIds: Set<number>) {
   return { decisions, todos, openQuestions, terms, changes }
 }
 
-function findMember(members: Member[], name: string | null): Member | null {
+export function findMember(members: Member[], name: string | null): Member | null {
   if (!name) return null
   const n = normalize(name)
   return members.find((m) => normalize(m.name) === n) ?? members.find((m) => n.includes(normalize(m.name))) ?? null

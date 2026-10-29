@@ -7,6 +7,7 @@ import { createSession, destroySession, requireUser } from "@/lib/auth"
 import { query, queryOne, tx } from "@/lib/db"
 import { formString } from "@/lib/format"
 import { makeInviteCode } from "@/lib/invite"
+import { clearLoginFailures, isLoginLocked, recordLoginFailure } from "@/lib/rate-limit"
 import type { ActionResult } from "@/lib/types"
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -15,11 +16,15 @@ export async function login(_prev: ActionResult | null, form: FormData): Promise
   const email = formString(form, "email").toLowerCase()
   const password = typeof form.get("password") === "string" ? (form.get("password") as string) : ""
   if (!email || !password) return { ok: false, message: "이메일과 비밀번호를 모두 입력해 주세요." }
+  // 같은 이메일로 10분 동안 10번 넘게 틀리면 잠시 막아 비밀번호를 계속 바꿔 넣는 시도를 줄인다.
+  if (await isLoginLocked(email)) return { ok: false, message: "로그인 시도가 너무 많아요. 10분 뒤에 다시 시도해 주세요." }
   const user = await queryOne<{ id: number; password_hash: string }>("SELECT id, password_hash FROM users WHERE email = $1", [email])
   // 어느 쪽이 틀렸는지 알려 주지 않아 계정 존재 여부가 드러나지 않게 한다.
   if (!user || !(await bcrypt.compare(password, user.password_hash))) {
+    await recordLoginFailure(email)
     return { ok: false, message: "이메일 또는 비밀번호가 맞지 않아요." }
   }
+  await clearLoginFailures(email)
   await createSession(user.id)
   redirect("/meetings")
 }

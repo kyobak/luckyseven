@@ -114,6 +114,14 @@ CREATE TABLE IF NOT EXISTS task_events (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+-- 로그인 실패·AI 호출 횟수 제한에 쓰는 기록. 10분 단위로 세고 하루 지난 기록은 지운다.
+CREATE TABLE IF NOT EXISTS rate_events (
+  id SERIAL PRIMARY KEY,
+  bucket TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS rate_events_bucket_idx ON rate_events (bucket, created_at);
 CREATE INDEX IF NOT EXISTS tasks_team_status_idx ON tasks (team_id, status);
 CREATE INDEX IF NOT EXISTS tasks_assignee_idx ON tasks (assignee_id);
 CREATE INDEX IF NOT EXISTS meetings_team_idx ON meetings (team_id, created_at DESC);

@@ -6,6 +6,7 @@ import { requireUser } from "@/lib/auth"
 import { query, queryOne, tx } from "@/lib/db"
 import { formString, isIsoDate } from "@/lib/format"
 import { createGithubIssue, isGithubConfigured, issueBody, updateGithubIssue } from "@/lib/github"
+import { takeAiQuota } from "@/lib/rate-limit"
 import { addEvent, draftChange, loadTask, reviewPullRequest, suggestAssignee } from "@/lib/tasks"
 import type { ActionResult } from "@/lib/types"
 
@@ -33,6 +34,8 @@ export async function suggestForTask(taskId: number, _prev: ActionResult | null)
   if (user.role !== "leader") return { ok: false, message: "담당 제안은 팀장이 받을 수 있어요." }
   const task = await loadTask(user.teamId, taskId)
   if (!task || task.status !== "needs_check") return { ok: false, message: "담당을 정할 태스크가 아니에요." }
+  const blocked = await takeAiQuota(user)
+  if (blocked) return { ok: false, message: blocked }
   try {
     await suggestAssignee(user.teamId, task)
   } catch (err) {
@@ -131,6 +134,8 @@ export async function requestReview(taskId: number, _prev: ActionResult | null, 
   if (!/^https?:\/\/\S+$/.test(prUrl) || prUrl.length > 500) return { ok: false, message: "PR 링크를 http로 시작하는 주소로 입력해 주세요." }
   if (!prBody) return { ok: false, message: "PR 설명이 비어 있으면 검수할 수 없어요. 무엇을 바꿨는지 붙여 넣어 주세요." }
   if (prBody.length > 10_000) return { ok: false, message: "PR 설명은 10,000자까지 넣을 수 있어요." }
+  const blocked = await takeAiQuota(user)
+  if (blocked) return { ok: false, message: blocked }
 
   let verdict: string | null = null
   let reasons: string[] | null = null
@@ -179,10 +184,15 @@ export async function proposeChange(taskId: number, _prev: ActionResult | null, 
   const oldDecision = task.decision_text ?? task.title
   let draft = { title: task.title, description: newDecision, done: task.done_criteria }
   let note = ""
-  try {
-    draft = await draftChange(task, oldDecision, newDecision)
-  } catch (err) {
-    note = ` (${aiErrorMessage(err)} 수정안 없이 새 결정만 올렸어요.)`
+  const blocked = await takeAiQuota(user)
+  if (blocked) {
+    note = ` (${blocked} 수정안 없이 새 결정만 올렸어요.)`
+  } else {
+    try {
+      draft = await draftChange(task, oldDecision, newDecision)
+    } catch (err) {
+      note = ` (${aiErrorMessage(err)} 수정안 없이 새 결정만 올렸어요.)`
+    }
   }
   await query(
     `INSERT INTO change_proposals (task_id, old_decision, new_decision, new_title, new_description, new_done_criteria, proposed_by)

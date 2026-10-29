@@ -21,7 +21,7 @@ export default async function TaskBoardPage() {
         <div>
           <p className="eyebrow">{user.teamName}</p>
           <h1>태스크 보드</h1>
-          <p>회의 결정에서 이어진 태스크를 상태별로 모았어요. 결정이 바뀐 태스크에는 '결정 변경됨'이 붙어요.</p>
+          <p>회의 결정에서 이어진 태스크를 상태별로 모았어요. 결정이 바뀐 태스크에는 ‘결정 변경됨’이 붙어요.</p>
         </div>
       </div>
       <div className="board">
