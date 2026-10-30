@@ -50,7 +50,7 @@ export default function LandingPage() {
           <section id="how" className="dark-section container" aria-labelledby="how-title">
             <h2 id="how-title">회의 한 번으로 끝나지 않는 에이전트</h2>
             <p className="lead">
-              회의 → 정리 → 할당 → 수행 → 검수를 반복하며 팀 메모리를 쌓아요. 할당과 검수는 Workflower가 직접 하고, 확정은 언제나 사람이
+              회의 → 정리 → 할당 → 수행 → 검수를 반복하며 팀 메모리를 쌓아요. 정리·담당 제안·검수 근거는 Workflower가 만들고, 확정은 언제나 사람이
               해요.
             </p>
             <ol className="cycle">

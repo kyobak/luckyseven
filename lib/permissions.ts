@@ -26,6 +26,8 @@ export const canRequestReview = (u: Who, t: TaskLike) => (isAssignee(u, t) || is
 export function confirmBlockReason(u: Who, t: TaskLike, r: ReviewLike | null): string | null {
   if (t.status !== "in_review" || !r) return "확인할 검수가 없어요."
   if (r.requested_by !== null && r.requested_by === u.id) return "PR을 올린 본인은 최종 확인할 수 없어요. 다른 팀원이나 팀장이 근거를 보고 확인해요."
+  // 팀장이 대신 검수를 요청했어도, 그 일을 맡은 담당자가 자기 결과물을 완료로 넘기지 못하게 한다.
+  if (isAssignee(u, t)) return "내가 맡은 태스크는 직접 최종 확인할 수 없어요. 다른 팀원이나 팀장이 근거를 보고 확인해요."
   if (r.verdict === "불일치") return "AI 판정이 '불일치'라 바로 완료할 수 없어요. 근거에 적힌 부분을 고친 뒤 다시 '검수하기'를 해 주세요."
   if (t.has_pending_change) return "승인을 기다리는 결정 변경이 있어요. 팀장이 승인하거나 거절한 뒤 확인할 수 있어요."
   return null

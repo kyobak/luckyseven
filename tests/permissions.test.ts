@@ -54,6 +54,13 @@ describe("F6 검수: 요청은 담당 팀원(또는 팀장), 최종 확인은 PR
     expect(canConfirmReview(leader, task("in_review"), null)).toBe(false)
   })
 
+  it("팀장이 대신 검수를 요청했어도 담당자 본인은 최종 확인하지 못한다", () => {
+    const byLeader = { requested_by: leader.id, verdict: "충족" }
+    expect(canConfirmReview(assignee, task("in_review"), byLeader)).toBe(false)
+    expect(confirmBlockReason(assignee, task("in_review"), byLeader)).toContain("내가 맡은 태스크")
+    expect(canConfirmReview(other, task("in_review"), byLeader)).toBe(true)
+  })
+
   it("AI 판정이 '불일치'면 바로 완료하지 못하고, '일부 충족'이나 판정이 없으면 사람이 근거를 보고 확인한다", () => {
     expect(canConfirmReview(leader, task("in_review"), byAssignee("불일치"))).toBe(false)
     expect(canConfirmReview(leader, task("in_review"), byAssignee("일부 충족"))).toBe(true)
